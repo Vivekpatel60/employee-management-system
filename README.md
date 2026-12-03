@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 # Employee Management System (EMS)
 
 A web-based Employee Management System developed using Java, Spring Boot, Spring Security, JWT Authentication and PostgreSQL.
@@ -142,11 +141,10 @@ Contributions and suggestions are welcome.
 - API documentation
 - Automated testing
 
-## Author
+## Authors
 
-**Dhyey Kavaiya**
-
-GitHub: [@dhyey1946](https://github.com/dhyey1946)
+- **Dhyey Kavaiya** — [@dhyey1946](https://github.com/dhyey1946)
+- **Vivek Patel** — [@Vivekpatel60](https://github.com/Vivekpatel60)
 
 ## Repository
 
@@ -155,7 +153,3 @@ GitHub: [@dhyey1946](https://github.com/dhyey1946)
 ---
 
 *This project is under active development.*
-=======
-# employee-management-system
-Spring Boot Employee Management System REST API
->>>>>>> a41ad94c9432f0748fb37575c13ad80775639f0d
