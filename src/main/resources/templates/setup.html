@@ -1,0 +1,132 @@
+
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EMS - Initial Setup</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: Arial, sans-serif;
+            background: #101827;
+            color: white;
+        }
+
+        .container {
+            width: 400px;
+            max-width: 92%;
+            padding: 35px;
+            border-radius: 14px;
+            background: #1e293b;
+            box-shadow: 0 10px 40px #0005;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 8px;
+        }
+
+        p {
+            color: #94a3b8;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        label {
+            display: block;
+            margin: 15px 0 7px;
+        }
+
+        input {
+            width: 100%;
+            padding: 13px;
+            border: 1px solid #475569;
+            border-radius: 7px;
+            background: #0f172a;
+            color: white;
+        }
+
+        button {
+            width: 100%;
+            margin-top: 25px;
+            padding: 14px;
+            border: none;
+            border-radius: 7px;
+            background: #2563eb;
+            color: white;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #1d4ed8;
+        }
+
+        .error {
+            padding: 10px;
+            background: #7f1d1d;
+            border-radius: 6px;
+            color: white;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>EMS Setup</h1>
+
+    <p>Create your first Superuser account</p>
+
+    <div class="error" th:if="${error}" th:text="${error}"></div>
+
+    <form th:action="@{/setup}" method="post">
+
+        <label>Superuser Username</label>
+
+        <input type="text"
+               name="username"
+               placeholder="Enter username"
+               minlength="4"
+               maxlength="30"
+               pattern="[a-zA-Z0-9_]+"
+               th:value="${username}"
+               required>
+
+        <label>Password</label>
+
+        <input type="password"
+               name="password"
+               placeholder="Create password"
+               minlength="10"
+               required>
+
+        <label>Confirm Password</label>
+
+        <input type="password"
+               name="confirmPassword"
+               placeholder="Confirm password"
+               minlength="10"
+               required>
+
+        <button type="submit">
+            Create Superuser
+        </button>
+
+    </form>
+
+</div>
+
+</body>
+</html>

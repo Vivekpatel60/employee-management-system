@@ -1,0 +1,121 @@
+
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EMS - Login</title>
+
+    <style>
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #101827;
+            font-family: Arial, sans-serif;
+            color: white;
+        }
+
+        .login-box {
+            width: 370px;
+            max-width: 90%;
+            padding: 35px;
+            background: #1e293b;
+            border-radius: 14px;
+        }
+
+        h1, p {
+            text-align: center;
+        }
+
+        p {
+            color: #94a3b8;
+        }
+
+        label {
+            display: block;
+            margin: 18px 0 7px;
+        }
+
+        input {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 13px;
+            border-radius: 7px;
+            border: 1px solid #475569;
+            background: #0f172a;
+            color: white;
+        }
+
+        button {
+            width: 100%;
+            margin-top: 25px;
+            padding: 13px;
+            background: #2563eb;
+            color: white;
+            border: none;
+            border-radius: 7px;
+            cursor: pointer;
+        }
+
+        .message {
+            text-align: center;
+            padding: 10px;
+            background: #14532d;
+            border-radius: 6px;
+        }
+
+        .error {
+            text-align: center;
+            padding: 10px;
+            background: #7f1d1d;
+            border-radius: 6px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="login-box">
+
+    <h1>EMS Login</h1>
+    <p>Employee Management System</p>
+
+    <div class="message" th:if="${param.setup}">
+        Superuser account created successfully!
+    </div>
+
+    <div class="error" th:if="${param.error}">
+        Invalid username or password.
+    </div>
+
+    <div class="message" th:if="${param.logout}">
+        You have logged out successfully.
+    </div>
+
+    <form th:action="@{/login}" method="post">
+
+        <label>Username</label>
+
+        <input type="text"
+               name="username"
+               placeholder="Enter username"
+               required>
+
+        <label>Password</label>
+
+        <input type="password"
+               name="password"
+               placeholder="Enter password"
+               required>
+
+        <button type="submit">Login</button>
+
+    </form>
+
+</div>
+
+</body>
+</html>

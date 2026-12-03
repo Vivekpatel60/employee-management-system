@@ -1,0 +1,79 @@
+
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EMS - Employee Portal</title>
+
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f1f5f9;
+        }
+
+        header {
+            padding: 22px 35px;
+            background: #1e3a8a;
+            color: white;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        main {
+            padding: 35px;
+        }
+
+        .card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            max-width: 600px;
+        }
+
+        button {
+            padding: 10px 20px;
+            background: #dc2626;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h2>EMS Employee Portal</h2>
+
+    <form th:action="@{/logout}" method="post">
+        <button type="submit">Logout</button>
+    </form>
+</header>
+
+<main>
+
+    <div class="card">
+
+        <h1>Welcome to EMS</h1>
+
+        <p>You have successfully logged into the employee portal.</p>
+
+        <h3>Employee Features</h3>
+
+        <ul>
+            <li>My Profile - Coming Soon</li>
+            <li>My Department - Coming Soon</li>
+            <li>My Designation - Coming Soon</li>
+            <li>Employee Services - Coming Soon</li>
+        </ul>
+
+    </div>
+
+</main>
+
+</body>
+</html>
