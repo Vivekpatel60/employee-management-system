@@ -6,6 +6,9 @@ import com.EMS.ems.dto.EmployeeResponse;
 
 import com.EMS.ems.entity.Employee;
 import com.EMS.ems.entity.Role;
+import com.EMS.ems.exception.BusinessRuleViolationException;
+import com.EMS.ems.exception.DuplicateEmployeeDataException;
+import com.EMS.ems.exception.EmployeeNotFoundException;
 
 import com.EMS.ems.repository.EmployeeRepository;
 
@@ -36,18 +39,18 @@ public class EmployeeService {
 
         if (employeeRepository.existsByUsernameIgnoreCase(
                 request.username().trim())) {
-            throw new IllegalArgumentException(
+            throw new DuplicateEmployeeDataException(
                     "Username already exists");
         }
 
         if (employeeRepository.existsByEmailIgnoreCase(
                 request.email().trim())) {
-            throw new IllegalArgumentException(
+            throw new DuplicateEmployeeDataException(
                     "Email already exists");
         }
 
         if (employeeRepository.existsByPhone(request.phone())) {
-            throw new IllegalArgumentException(
+            throw new DuplicateEmployeeDataException(
                     "Phone number already exists");
         }
 
@@ -56,12 +59,12 @@ public class EmployeeService {
                 : request.role();
 
         if (role == Role.SUPERUSER) {
-            throw new IllegalArgumentException(
+            throw new BusinessRuleViolationException(
                     "Another superuser cannot be registered");
         }
 
         if (role == Role.ADMIN && !superuser) {
-            throw new IllegalArgumentException(
+            throw new BusinessRuleViolationException(
                     "Only superuser can create administrators");
         }
 
@@ -97,7 +100,7 @@ public class EmployeeService {
 
         Employee employee = employeeRepository.findById(id)
                 .orElseThrow(() ->
-                        new IllegalArgumentException(
+                        new EmployeeNotFoundException(
                                 "Employee not found"));
 
         return EmployeeResponse.from(employee);
@@ -108,7 +111,7 @@ public class EmployeeService {
         Employee employee = employeeRepository
                 .findByUsernameIgnoreCase(username)
                 .orElseThrow(() ->
-                        new IllegalArgumentException(
+                        new EmployeeNotFoundException(
                                 "Employee not found"));
 
         return EmployeeResponse.from(employee);
@@ -123,14 +126,14 @@ public class EmployeeService {
 
         Employee employee = employeeRepository.findById(id)
                 .orElseThrow(() ->
-                        new IllegalArgumentException(
+                        new EmployeeNotFoundException(
                                 "Employee not found"));
 
         employeeRepository.findByUsernameIgnoreCase(
                 request.username().trim()
         ).ifPresent(existing -> {
             if (!existing.getId().equals(id)) {
-                throw new IllegalArgumentException(
+                throw new DuplicateEmployeeDataException(
                         "Username already exists");
             }
         });
@@ -139,7 +142,7 @@ public class EmployeeService {
                 request.email().trim()
         ).ifPresent(existing -> {
             if (!existing.getId().equals(id)) {
-                throw new IllegalArgumentException(
+                throw new DuplicateEmployeeDataException(
                         "Email already exists");
             }
         });
@@ -149,18 +152,18 @@ public class EmployeeService {
                 : request.role();
 
         if (role == Role.SUPERUSER) {
-            throw new IllegalArgumentException(
+            throw new BusinessRuleViolationException(
                     "Superuser role cannot be assigned here");
         }
 
         if (role == Role.ADMIN && !superuser) {
-            throw new IllegalArgumentException(
+            throw new BusinessRuleViolationException(
                     "Only superuser can assign administrator role");
         }
 
         if (!employee.getPhone().equals(request.phone())
                 && employeeRepository.existsByPhone(request.phone())) {
-            throw new IllegalArgumentException(
+            throw new DuplicateEmployeeDataException(
                     "Phone number already exists");
         }
 
@@ -182,7 +185,7 @@ public class EmployeeService {
     public void delete(Long id) {
 
         if (!employeeRepository.existsById(id)) {
-            throw new IllegalArgumentException(
+            throw new EmployeeNotFoundException(
                     "Employee not found");
         }
 
