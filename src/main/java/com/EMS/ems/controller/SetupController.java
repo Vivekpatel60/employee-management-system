@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
+/** Serves the browser setup flow for creating the first superuser. */
 @Controller
 public class SetupController {
 
@@ -19,6 +20,7 @@ public class SetupController {
         this.setupService = setupService;
     }
 
+    /** Routes the home page to setup or login based on persisted setup state. */
     @GetMapping("/")
     public String home() {
 
@@ -29,6 +31,7 @@ public class SetupController {
         return "redirect:/login";
     }
 
+    /** Shows the setup form only until initial setup is complete. */
     @GetMapping("/setup")
     public String setupPage() {
 
@@ -39,6 +42,7 @@ public class SetupController {
         return "setup";
     }
 
+    /** Validates the setup form and redisplays it with an error when creation fails. */
     @PostMapping("/setup")
     public String createSuperuser(
             @RequestParam String username,

@@ -13,6 +13,7 @@ import javax.crypto.SecretKey;
 import java.util.Date;
 
 @Service
+/** Creates and verifies signed JWTs using the secret and lifetime from configuration. */
 public class JwtService {
 
     @Value("${app.jwt.secret}")
@@ -21,11 +22,13 @@ public class JwtService {
     @Value("${app.jwt.expiration}")
     private long expiration;
 
+    /** Decodes the configured Base64 secret into the HMAC signing key. */
     private SecretKey getSigningKey() {
         byte[] keyBytes = Decoders.BASE64.decode(secret);
         return Keys.hmacShaKeyFor(keyBytes);
     }
 
+    /** Creates a signed token containing the principal, role, issue time, and expiry. */
     public String generateToken(String username, String role) {
 
         return Jwts.builder()
@@ -39,11 +42,13 @@ public class JwtService {
                 .compact();
     }
 
+    /** Reads the username only after verifying the token signature. */
     public String extractUsername(String token) {
 
         return extractAllClaims(token).getSubject();
     }
 
+    /** Returns false for expired, malformed, or incorrectly signed tokens. */
     public boolean isTokenValid(String token) {
 
         try {
@@ -55,6 +60,7 @@ public class JwtService {
         }
     }
 
+    /** Parses a signed token and verifies it with this application's signing key. */
     private Claims extractAllClaims(String token) {
 
         return Jwts.parser()
@@ -64,6 +70,7 @@ public class JwtService {
                 .getPayload();
     }
 
+    /** Converts the configured token lifetime from milliseconds to seconds. */
     public long getExpirationSeconds() {
         return expiration / 1000;
     }

@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 import java.util.List;
 
 @Service
+/** Validates login credentials and issues signed JWTs for enabled employees. */
 public class AuthService {
 
     private final EmployeeRepository employeeRepository;
@@ -28,6 +29,7 @@ public class AuthService {
         this.jwtService = jwtService;
     }
 
+    /** Uses one generic failure message so login does not reveal which credential was wrong. */
     public LoginResponse login(LoginRequest request) {
 
         Employee employee = employeeRepository
@@ -49,6 +51,7 @@ public class AuthService {
             );
         }
 
+        // The token carries the username and role, and expires according to JWT configuration.
         String token = jwtService.generateToken(
                 employee.getUsername(),
                 employee.getRole().name()

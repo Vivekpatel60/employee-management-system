@@ -8,6 +8,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
+/** Validated input fields accepted when creating or updating an employee. */
 public record EmployeeRequest(
 
         @NotBlank
@@ -34,6 +35,7 @@ public record EmployeeRequest(
         @Size(min = 10, max = 72)
         String password,
 
+        /** Optional role; the service defaults new employees to EMPLOYEE. */
         Role role
 
 ) {}

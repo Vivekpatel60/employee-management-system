@@ -12,6 +12,7 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 
 @Service
+/** Adapts employee records to the Spring Security user model. */
 public class UserDetailsServiceImpl implements UserDetailsService {
 
     private final EmployeeRepository employeeRepository;
@@ -20,6 +21,7 @@ public class UserDetailsServiceImpl implements UserDetailsService {
         this.employeeRepository = employeeRepository;
     }
 
+    /** Loads the stored hash, roles, and enabled state for authentication checks. */
     @Override
     public UserDetails loadUserByUsername(String username)
             throws UsernameNotFoundException {

@@ -13,12 +13,14 @@ import com.EMS.ems.exception.EmployeeNotFoundException;
 import com.EMS.ems.repository.EmployeeRepository;
 
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
 @Service
+/** Applies employee business rules and converts database rows to public DTOs. */
 public class EmployeeService {
 
     private final EmployeeRepository employeeRepository;
@@ -32,6 +34,7 @@ public class EmployeeService {
         this.passwordEncoder = passwordEncoder;
     }
 
+    /** Checks uniqueness and role permissions before saving a new employee. */
     public EmployeeResponse register(
             EmployeeRequest request,
             boolean superuser
@@ -76,6 +79,7 @@ public class EmployeeService {
         employee.setEmail(request.email().trim());
         employee.setPhone(request.phone());
 
+        // Never store the submitted password directly; save only its BCrypt hash.
         employee.setPasswordHash(
                 passwordEncoder.encode(request.password())
         );
@@ -88,6 +92,7 @@ public class EmployeeService {
         );
     }
 
+    /** Returns all employees as safe response DTOs. */
     public List<EmployeeResponse> getAllEmployees() {
 
         return employeeRepository.findAll()
@@ -96,6 +101,81 @@ public class EmployeeService {
                 .toList();
     }
 
+    /**
+     * Searches employees with any combination of optional filters. Different
+     * filters are combined with AND; the keyword itself matches any text field.
+     */
+    public List<EmployeeResponse> searchEmployees(
+            Long id,
+            String username,
+            String firstName,
+            String lastName,
+            String email,
+            String phone,
+            Role role,
+            Boolean enabled,
+            String keyword
+    ) {
+        // Build Criteria API predicates only for filters that the caller supplied.
+        Specification<Employee> specification = (root, query, cb) -> {
+            var predicates = new java.util.ArrayList<jakarta.persistence.criteria.Predicate>();
+
+            // Exact match filters narrow the result alongside any text filters.
+            if (id != null) predicates.add(cb.equal(root.get("id"), id));
+            addContainsFilter(predicates, root, cb, "username", username);
+            addContainsFilter(predicates, root, cb, "firstName", firstName);
+            addContainsFilter(predicates, root, cb, "lastName", lastName);
+            addContainsFilter(predicates, root, cb, "email", email);
+            addContainsFilter(predicates, root, cb, "phone", phone);
+
+            // Role and enabled are exact matches; false is a valid enabled filter.
+            if (role != null) predicates.add(cb.equal(root.get("role"), role));
+            if (enabled != null) predicates.add(cb.equal(root.get("enabled"), enabled));
+
+            // A keyword may match any of the employee's existing text fields.
+            String normalizedKeyword = normalize(keyword);
+            if (normalizedKeyword != null) {
+                String pattern = "%" + normalizedKeyword + "%";
+                predicates.add(cb.or(
+                        cb.like(cb.lower(root.get("username")), pattern),
+                        cb.like(cb.lower(root.get("firstName")), pattern),
+                        cb.like(cb.lower(root.get("lastName")), pattern),
+                        cb.like(cb.lower(root.get("email")), pattern),
+                        cb.like(cb.lower(root.get("phone")), pattern)
+                ));
+            }
+
+            // AND means every supplied filter must match; no filters matches all rows.
+            return cb.and(predicates.toArray(jakarta.persistence.criteria.Predicate[]::new));
+        };
+
+        // Convert entities to response DTOs so database-only fields stay private.
+        return employeeRepository.findAll(specification).stream()
+                .map(EmployeeResponse::from)
+                .toList();
+    }
+
+    /** Adds a case-insensitive partial match when this optional text filter is present. */
+    private static void addContainsFilter(
+            List<jakarta.persistence.criteria.Predicate> predicates,
+            jakarta.persistence.criteria.Root<Employee> root,
+            jakarta.persistence.criteria.CriteriaBuilder cb,
+            String field,
+            String value
+    ) {
+        String normalized = normalize(value);
+        if (normalized != null) {
+            predicates.add(cb.like(cb.lower(root.get(field)), "%" + normalized + "%"));
+        }
+    }
+
+    /** Treats missing or whitespace-only query parameters as filters that were not supplied. */
+    private static String normalize(String value) {
+        if (value == null || value.isBlank()) return null;
+        return value.trim().toLowerCase(java.util.Locale.ROOT);
+    }
+
+    /** Finds one employee by ID or raises the application's not-found exception. */
     public EmployeeResponse getEmployee(Long id) {
 
         Employee employee = employeeRepository.findById(id)
@@ -106,6 +186,7 @@ public class EmployeeService {
         return EmployeeResponse.from(employee);
     }
 
+    /** Finds the employee associated with an authenticated username. */
     public EmployeeResponse getByUsername(String username) {
 
         Employee employee = employeeRepository
@@ -117,6 +198,7 @@ public class EmployeeService {
         return EmployeeResponse.from(employee);
     }
 
+    /** Updates allowed employee fields while enforcing uniqueness and role rules. */
     @Transactional
     public EmployeeResponse update(
             Long id,
@@ -172,6 +254,7 @@ public class EmployeeService {
         employee.setLastName(request.lastName().trim());
         employee.setEmail(request.email().trim());
         employee.setPhone(request.phone());
+        // Re-encode the new password instead of persisting the request value.
         employee.setPasswordHash(
                 passwordEncoder.encode(request.password())
         );
@@ -182,6 +265,7 @@ public class EmployeeService {
         );
     }
 
+    /** Deletes an employee only after confirming the requested ID exists. */
     public void delete(Long id) {
 
         if (!employeeRepository.existsById(id)) {

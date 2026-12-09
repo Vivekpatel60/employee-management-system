@@ -5,6 +5,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
+/** Validated username and password accepted for first-time superuser setup. */
 public record SuperuserSetupRequest(
 
         @NotBlank(message = "Username is required")

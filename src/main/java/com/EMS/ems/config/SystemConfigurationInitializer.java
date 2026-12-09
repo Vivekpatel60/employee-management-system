@@ -7,6 +7,7 @@ import com.EMS.ems.repository.SystemConfigurationRepository;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Component;
 
+/** Creates the one-time setup row when the application starts for the first time. */
 @Component
 public class SystemConfigurationInitializer
         implements CommandLineRunner {
@@ -18,6 +19,7 @@ public class SystemConfigurationInitializer
         this.repository = repository;
     }
 
+    /** Ensures the setup status exists before controllers read it. */
     @Override
     public void run(String... args) {
 

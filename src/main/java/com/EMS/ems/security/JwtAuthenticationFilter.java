@@ -19,6 +19,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import java.io.IOException;
 
 @Component
+/** Reads bearer tokens before API authorization and installs valid users in the security context. */
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtService jwtService;
@@ -33,12 +34,14 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     }
 
     @Override
+    /** Ignores missing or invalid tokens and lets Spring Security handle the request's access. */
     protected void doFilterInternal(
             HttpServletRequest request,
             HttpServletResponse response,
             FilterChain filterChain
     ) throws ServletException, IOException {
 
+        // API clients send JWTs using the standard Authorization: Bearer header.
         String authHeader = request.getHeader("Authorization");
 
         if (authHeader == null ||
@@ -48,6 +51,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             return;
         }
 
+        // Remove the "Bearer " prefix before validating the signed token.
         String token = authHeader.substring(7);
 
         try {
@@ -82,6 +86,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             }
 
         } catch (RuntimeException ex) {
+            // A rejected token must not leave a partially authenticated request behind.
             SecurityContextHolder.clearContext();
         }
 

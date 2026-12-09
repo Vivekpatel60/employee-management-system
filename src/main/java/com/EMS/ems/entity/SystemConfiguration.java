@@ -3,6 +3,7 @@ package com.EMS.ems.entity;
 
 import jakarta.persistence.*;
 
+/** Stores system-wide setup state; row ID 1 represents initial superuser setup. */
 @Entity
 @Table(name = "system_configuration")
 public class SystemConfiguration {

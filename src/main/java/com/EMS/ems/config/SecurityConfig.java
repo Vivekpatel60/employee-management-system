@@ -17,7 +17,9 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.http.MediaType;
 
+/** Defines separate JWT rules for APIs and session-based rules for browser pages. */
 @Configuration
 public class SecurityConfig {
 
@@ -32,12 +34,13 @@ public class SecurityConfig {
         this.jwtFilter = jwtFilter;
     }
 
+    /** Provides BCrypt hashing for stored passwords and login verification. */
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
     }
 
-    // REST API security: JWT
+    /** Protects API routes by role and returns standard JSON for security failures. */
     @Bean
     @Order(1)
     public SecurityFilterChain apiSecurity(
@@ -80,6 +83,19 @@ public class SecurityConfig {
                         .anyRequest().authenticated()
                 )
 
+                .exceptionHandling(exceptions -> exceptions
+                        .authenticationEntryPoint((request, response, exception) -> {
+                            response.setStatus(401);
+                            response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+                            response.getWriter().write("{\"success\":false,\"status\":401,\"message\":\"Authentication is required\",\"data\":null}");
+                        })
+                        .accessDeniedHandler((request, response, exception) -> {
+                            response.setStatus(403);
+                            response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+                            response.getWriter().write("{\"success\":false,\"status\":403,\"message\":\"You are not authorized to access this resource\",\"data\":null}");
+                        })
+                )
+
                 .addFilterBefore(
                         jwtFilter,
                         UsernamePasswordAuthenticationFilter.class
@@ -88,7 +104,7 @@ public class SecurityConfig {
         return http.build();
     }
 
-    // Browser security: session and form login
+    /** Protects browser pages with form login and redirects users by role. */
     @Bean
     @Order(2)
     public SecurityFilterChain browserSecurity(

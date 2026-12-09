@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
+/** Coordinates the one-time creation of the initial superuser account. */
 public class SetupService {
 
     private final EmployeeRepository employeeRepository;
@@ -29,15 +30,18 @@ public class SetupService {
         this.passwordEncoder = passwordEncoder;
     }
 
+    /** Reads the persisted setup flag; a missing configuration row means setup is pending. */
     public boolean isSetupCompleted() {
         return configurationRepository.findById(1L)
                 .map(SystemConfiguration::isSetupCompleted)
                 .orElse(false);
     }
 
+    /** Creates the first superuser and marks setup complete in one locked transaction. */
     @Transactional
     public void createSuperuser(String username, String password) {
 
+        // A pessimistic database lock prevents two concurrent setup requests succeeding.
         SystemConfiguration configuration =
                 configurationRepository.findByIdForUpdate(1L)
                         .orElseThrow(() ->
@@ -63,6 +67,7 @@ public class SetupService {
         Employee superuser = new Employee();
 
         superuser.setUsername(username.trim());
+        // Store only an encoded password, just as for regular employee accounts.
         superuser.setPasswordHash(
                 passwordEncoder.encode(password)
         );

@@ -4,6 +4,7 @@ package com.EMS.ems.entity;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
+/** JPA record for an employee account, including private credential and audit fields. */
 @Entity
 @Table(name = "employees")
 public class Employee {
@@ -28,6 +29,7 @@ public class Employee {
     private String phone;
 
     @Column(nullable = false)
+    /** Stores the encoded password only; never expose this field in API DTOs. */
     private String passwordHash;
 
     @Enumerated(EnumType.STRING)
@@ -37,8 +39,10 @@ public class Employee {
     @Column(nullable = false)
     private boolean enabled = true;
 
+    /** Time when this employee account was created. */
     private LocalDateTime createdAt;
 
+    /** Most recent time this employee account was updated. */
     private LocalDateTime updatedAt;
 
     public Employee() {
