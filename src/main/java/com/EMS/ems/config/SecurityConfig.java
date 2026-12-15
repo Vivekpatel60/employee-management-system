@@ -3,6 +3,7 @@ package com.EMS.ems.config;
 
 import com.EMS.ems.security.JwtAuthenticationFilter;
 import com.EMS.ems.service.UserDetailsServiceImpl;
+import com.EMS.ems.logging.RequestErrorContext;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -107,6 +108,8 @@ public class SecurityConfig {
         return (request, response, exception) -> {
             response.setStatus(401);
             response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+            RequestErrorContext.set(request, exception.getClass().getSimpleName(),
+                    "Authentication is required or the token is invalid");
             response.getWriter().write(
                     "{\"success\":false,\"status\":401,\"message\":\"Authentication is required or the token is invalid\",\"data\":null,\"traceId\":\""
                             + jsonSafe(MDC.get("traceId")) + "\"}");
@@ -117,6 +120,8 @@ public class SecurityConfig {
         return (request, response, exception) -> {
             response.setStatus(403);
             response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+            RequestErrorContext.set(request, exception.getClass().getSimpleName(),
+                    "You do not have permission to access this resource");
             response.getWriter().write(
                     "{\"success\":false,\"status\":403,\"message\":\"You do not have permission to access this resource\",\"data\":null,\"traceId\":\""
                             + jsonSafe(MDC.get("traceId")) + "\"}");

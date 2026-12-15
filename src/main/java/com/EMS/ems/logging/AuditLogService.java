@@ -40,19 +40,18 @@ public class AuditLogService {
 
             logger.error(
                     "Database error while saving audit record. " +
-                            "Action: {}, User: {}, Trace ID: {}",
+                            "Action: {}, Trace ID: {}, Error type: {}",
                     auditLog.getAction(),
-                    auditLog.getUsername(),
                     auditLog.getTraceId(),
-                    ex
+                    ex.getClass().getSimpleName()
             );
 
         } catch (RuntimeException ex) {
 
             logger.error(
-                    "Unexpected error while saving audit record. Trace ID: {}",
+                    "Unexpected error while saving audit record. Trace ID: {} | Error type: {}",
                     auditLog.getTraceId(),
-                    ex
+                    ex.getClass().getSimpleName()
             );
         }
     }

@@ -2,6 +2,7 @@
 package com.EMS.ems.exception;
 
 import com.EMS.ems.dto.ApiResponse;
+import com.EMS.ems.logging.RequestErrorContext;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -21,6 +22,8 @@ import org.springframework.web.servlet.NoHandlerFoundException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 
 import java.util.List;
 
@@ -41,10 +44,7 @@ public class ApiExceptionHandler {
                 exception.getMessage()
         );
 
-        return errorResponse(
-                HttpStatus.NOT_FOUND,
-                exception.getMessage()
-        );
+        return errorResponse(HttpStatus.NOT_FOUND, exception.getMessage(), exception);
     }
 
     // Duplicate employee data - HTTP 409
@@ -58,10 +58,7 @@ public class ApiExceptionHandler {
                 exception.getMessage()
         );
 
-        return errorResponse(
-                HttpStatus.CONFLICT,
-                exception.getMessage()
-        );
+        return errorResponse(HttpStatus.CONFLICT, exception.getMessage(), exception);
     }
 
     // Business rule violation - HTTP 400
@@ -75,10 +72,7 @@ public class ApiExceptionHandler {
                 exception.getMessage()
         );
 
-        return errorResponse(
-                HttpStatus.BAD_REQUEST,
-                exception.getMessage()
-        );
+        return errorResponse(HttpStatus.BAD_REQUEST, exception.getMessage(), exception);
     }
 
     // Validation errors - HTTP 400
@@ -100,6 +94,8 @@ public class ApiExceptionHandler {
                 MDC.get("traceId"),
                 errors
         );
+
+        recordRequestError(exception.getClass().getSimpleName(), String.join("; ", errors));
 
         return ResponseEntity.badRequest().body(
                 ApiResponse.error(HttpStatus.BAD_REQUEST.value(), "Validation failed", errors));
@@ -127,20 +123,21 @@ public class ApiExceptionHandler {
         String message = exception instanceof HttpMessageNotReadableException
                 ? "Request body is missing or malformed"
                 : exception.getMessage();
-        return errorResponse(HttpStatus.BAD_REQUEST, message);
+        return errorResponse(HttpStatus.BAD_REQUEST, message, exception);
     }
 
     @ExceptionHandler(IllegalStateException.class)
     public ResponseEntity<ApiResponse<Void>> handleIllegalState(IllegalStateException exception) {
-        return errorResponse(HttpStatus.CONFLICT, exception.getMessage());
+        return errorResponse(HttpStatus.CONFLICT, exception.getMessage(), exception);
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<ApiResponse<Void>> handleDataIntegrityViolation(
             DataIntegrityViolationException exception
     ) {
-        logger.warn("Data integrity violation | Trace ID: {}", MDC.get("traceId"), exception);
-        return errorResponse(HttpStatus.CONFLICT, "The request conflicts with existing data");
+        logger.warn("Data integrity violation | Trace ID: {} | Error type: {}",
+                MDC.get("traceId"), exception.getClass().getSimpleName());
+        return errorResponse(HttpStatus.CONFLICT, "The request conflicts with existing data", exception);
     }
 
     @ExceptionHandler(ResponseStatusException.class)
@@ -151,7 +148,7 @@ public class ApiExceptionHandler {
         String message = exception.getReason() == null
                 ? status.getReasonPhrase()
                 : exception.getReason();
-        return errorResponse(status, message);
+        return errorResponse(status, message, exception);
     }
 
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
@@ -159,7 +156,7 @@ public class ApiExceptionHandler {
             MethodArgumentTypeMismatchException exception
     ) {
         return errorResponse(HttpStatus.BAD_REQUEST,
-                "Invalid value for parameter '" + exception.getName() + "'");
+                "Invalid value for parameter '" + exception.getName() + "'", exception);
     }
 
     @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
@@ -167,12 +164,12 @@ public class ApiExceptionHandler {
             HttpRequestMethodNotSupportedException exception
     ) {
         return errorResponse(HttpStatus.METHOD_NOT_ALLOWED,
-                "HTTP method is not supported for this endpoint");
+                "HTTP method is not supported for this endpoint", exception);
     }
 
     @ExceptionHandler({NoHandlerFoundException.class, NoResourceFoundException.class})
     public ResponseEntity<ApiResponse<Void>> handleNotFound(Exception exception) {
-        return errorResponse(HttpStatus.NOT_FOUND, "API endpoint not found");
+        return errorResponse(HttpStatus.NOT_FOUND, "API endpoint not found", exception);
     }
 
     // Unexpected errors - HTTP 500
@@ -181,15 +178,15 @@ public class ApiExceptionHandler {
             Exception exception
     ) {
         logger.error(
-                "Unexpected application error | Trace ID: {} | Exception: {}",
+                "Unexpected application error | Trace ID: {} | Error type: {}",
                 MDC.get("traceId"),
-                exception.getMessage(),
-                exception
+                exception.getClass().getSimpleName()
         );
 
         return errorResponse(
                 HttpStatus.INTERNAL_SERVER_ERROR,
-                "An unexpected error occurred"
+                "An unexpected error occurred",
+                exception
         );
     }
 
@@ -198,8 +195,27 @@ public class ApiExceptionHandler {
             HttpStatus status,
             String message
     ) {
+        recordRequestError(status.name(), message);
         return ResponseEntity
                 .status(status)
                 .body(ApiResponse.error(status.value(), message));
+    }
+
+    private ResponseEntity<ApiResponse<Void>> errorResponse(
+            HttpStatus status,
+            String message,
+            Exception exception
+    ) {
+        // Keep the client-safe message in access/audit logs; never persist raw
+        // framework or database exception messages, which can contain secrets.
+        recordRequestError(exception.getClass().getSimpleName(), message);
+        return ResponseEntity.status(status)
+                .body(ApiResponse.error(status.value(), message));
+    }
+
+    private void recordRequestError(String errorType, String message) {
+        if (RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes attributes) {
+            RequestErrorContext.set(attributes.getRequest(), errorType, message);
+        }
     }
 }

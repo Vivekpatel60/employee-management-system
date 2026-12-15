@@ -97,7 +97,7 @@ public class RequestLoggingFilter extends OncePerRequestFilter {
         } catch (IOException | ServletException | RuntimeException ex) {
 
             exceptionType = ex.getClass().getSimpleName();
-            exceptionMessage = ex.getMessage();
+            exceptionMessage = "Unhandled exception (" + exceptionType + ")";
 
             // Set HTTP 500 only for an unhandled server error
             if (!response.isCommitted() && response.getStatus() < 400) {
@@ -107,11 +107,11 @@ public class RequestLoggingFilter extends OncePerRequestFilter {
             }
 
             logger.error(
-                    "Unhandled exception | Method: {} | Endpoint: {} | Trace ID: {}",
+                    "Unhandled exception | Method: {} | Endpoint: {} | Trace ID: {} | Error type: {}",
                     request.getMethod(),
                     request.getRequestURI(),
                     traceId,
-                    ex
+                    exceptionType
             );
 
             throw ex;
@@ -165,6 +165,12 @@ public class RequestLoggingFilter extends OncePerRequestFilter {
 
                 // Get HTTP response status
                 int statusCode = response.getStatus();
+                RequestErrorContext.Details handledError = RequestErrorContext.get(request);
+
+                if (exceptionType == null && handledError != null) {
+                    exceptionType = handledError.errorType();
+                    exceptionMessage = handledError.message();
+                }
 
                 // Determine audit action
                 AuditAction action;
@@ -203,7 +209,7 @@ public class RequestLoggingFilter extends OncePerRequestFilter {
                 if (exceptionType != null) {
 
                     auditLog.setMessage(
-                            "Request failed due to an unhandled exception."
+                            "Request failed: " + exceptionMessage
                     );
 
                     auditLog.setErrorType(exceptionType);
@@ -226,18 +232,33 @@ public class RequestLoggingFilter extends OncePerRequestFilter {
                 auditLogService.saveAuditLog(auditLog);
 
                 // Log request completion
-                logger.info(
-                        "Request completed | User: {} | Role: {} | " +
-                                "Method: {} | Endpoint: {} | Status: {} | " +
-                                "Response Time: {} ms ({} seconds)",
-                        username,
-                        userRole,
-                        request.getMethod(),
-                        request.getRequestURI(),
-                        statusCode,
-                        responseTimeMs,
-                        String.format("%.3f", responseTimeSeconds)
-                );
+                if (statusCode >= 400) {
+                    logger.warn(
+                            "Request failed | User: {} | Role: {} | Method: {} | Endpoint: {} | " +
+                                    "Status: {} | Error Type: {} | Error: {} | Response Time: {} ms",
+                            username,
+                            userRole,
+                            request.getMethod(),
+                            request.getRequestURI(),
+                            statusCode,
+                            exceptionType == null ? "HTTP_ERROR" : exceptionType,
+                            exceptionMessage == null ? "Request completed with an error status." : exceptionMessage,
+                            responseTimeMs
+                    );
+                } else {
+                    logger.info(
+                            "Request completed | User: {} | Role: {} | " +
+                                    "Method: {} | Endpoint: {} | Status: {} | " +
+                                    "Response Time: {} ms ({} seconds)",
+                            username,
+                            userRole,
+                            request.getMethod(),
+                            request.getRequestURI(),
+                            statusCode,
+                            responseTimeMs,
+                            String.format("%.3f", responseTimeSeconds)
+                    );
+                }
 
             } catch (RuntimeException loggingException) {
 

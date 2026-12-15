@@ -81,13 +81,15 @@ Install the following before running the application:
 
 The application uses PostgreSQL.
 
+Before starting the application or database containers, copy `.env.example` to `.env` and set the existing PostgreSQL password and a private JWT signing secret. The PostgreSQL URL, port, database, and username defaults preserve the current local setup. `application.properties` and `docker-compose.yml` read secrets from `.env`; `.env` is excluded from Git. Generate a fresh JWT secret with `openssl rand -base64 32`. Do not commit real credentials or share them in logs or screenshots. Start only PostgreSQL with `docker compose up -d postgres-db`; MySQL and phpMyAdmin are optional and can be started with `docker compose --profile mysql up -d` after setting their variables.
+
 Create a PostgreSQL database named:
 
 ```sql
 CREATE DATABASE ems_database;
 ```
 
-Configure your local PostgreSQL connection in `src/main/resources/application.properties`.
+Configure your local PostgreSQL connection and credentials in `.env` (copied from `.env.example`), not in `application.properties`.
 
 Use your own database credentials and a secure JWT signing key. Do not commit passwords, signing keys or other secrets to GitHub.
 
@@ -120,6 +122,20 @@ Once the application starts, access:
 ```text
 http://localhost:8080
 ```
+
+## Postman API Workflow
+
+The employee API is ready to use without a frontend. Import [`postman/EMS-Postman-Collection.json`](postman/EMS-Postman-Collection.json) into Postman, then set the `superuserPassword` collection variable to a password with 10–72 characters.
+
+Run the requests in this order:
+
+1. **Create Initial Superuser** — run once for a new database.
+2. **Login as Superuser** — saves the returned JWT to the `jwt` collection variable.
+3. **Create Employee** — sends the JWT as a Bearer token and creates an `EMPLOYEE`.
+
+The create employee request is `POST http://localhost:8080/api/employees`. Its JSON body requires `username`, `firstName`, `lastName`, `email`, `phone`, and `password`; `role` is optional and defaults to `EMPLOYEE`. Change the sample employee username, email, and phone before repeating the request because they must be unique. Only a superuser can create an `ADMIN`.
+
+Start PostgreSQL and the application before sending requests. The database connection settings remain in `application.properties`.
 
 ## Development and Collaboration
 
