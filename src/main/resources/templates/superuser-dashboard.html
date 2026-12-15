@@ -1,0 +1,81 @@
+
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EMS - Superuser Dashboard</title>
+
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f1f5f9;
+        }
+
+        header {
+            padding: 22px 35px;
+            background: #111827;
+            color: white;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        main {
+            padding: 35px;
+        }
+
+        .card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            max-width: 600px;
+            box-shadow: 0 3px 12px #0001;
+        }
+
+        button {
+            padding: 10px 20px;
+            background: #dc2626;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h2>EMS Superuser Portal</h2>
+
+    <form th:action="@{/logout}" method="post">
+        <button type="submit">Logout</button>
+    </form>
+</header>
+
+<main>
+
+    <div class="card">
+
+        <h1>Welcome, Superuser!</h1>
+
+        <p>You have successfully accessed the administrator portal.</p>
+
+        <h3>System Administration</h3>
+
+        <ul>
+            <li>Employee Management - Coming Soon</li>
+            <li>Department Management - Coming Soon</li>
+            <li>Designation Management - Coming Soon</li>
+            <li>Role Management - Coming Soon</li>
+            <li>System Configuration - Coming Soon</li>
+        </ul>
+
+    </div>
+
+</main>
+
+</body>
+</html>
