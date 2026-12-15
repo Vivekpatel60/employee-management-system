@@ -147,6 +147,10 @@ Contributions and suggestions are welcome.
 
 GitHub: [@dhyey1946](https://github.com/dhyey1946)
 
+**Vivek Patel**
+
+GitHub: [@Vivekpatel60](https://github.com/Vivekpatel60)
+
 ## Repository
 
 [Employee Management System – GitHub](https://github.com/dhyey1946/employee-management-system)
