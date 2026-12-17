@@ -41,6 +41,7 @@ public class EmployeeServiceImpl implements EmployeeService {
     }
 
     @Override
+    @Transactional
     public EmployeeResponse register(
             EmployeeRequest request,
             boolean superuser
@@ -98,8 +99,8 @@ public class EmployeeServiceImpl implements EmployeeService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<EmployeeResponse> getAllEmployees() {
-
         return employeeRepository.findAll()
                 .stream()
                 .map(EmployeeResponse::from)
@@ -109,6 +110,7 @@ public class EmployeeServiceImpl implements EmployeeService {
     // ADVANCED EMPLOYEE SEARCH
 
     @Override
+    @Transactional(readOnly = true)
     public List<EmployeeResponse> searchEmployees(
             Long id,
             String username,
@@ -120,6 +122,21 @@ public class EmployeeServiceImpl implements EmployeeService {
             Boolean enabled,
             String keyword
     ) {
+
+        if (role != null
+                && id == null
+                && normalize(username) == null
+                && normalize(firstName) == null
+                && normalize(lastName) == null
+                && normalize(email) == null
+                && normalize(phone) == null
+                && enabled == null
+                && normalize(keyword) == null) {
+            return employeeRepository.findAllByRole(role)
+                    .stream()
+                    .map(EmployeeResponse::from)
+                    .toList();
+        }
 
         Specification<Employee> specification = (root, query, cb) -> {
 
@@ -242,6 +259,7 @@ public class EmployeeServiceImpl implements EmployeeService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public EmployeeResponse getEmployee(Long id) {
 
         Employee employee = employeeRepository.findById(id)
@@ -253,6 +271,7 @@ public class EmployeeServiceImpl implements EmployeeService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public EmployeeResponse getByUsername(String username) {
 
         Employee employee = employeeRepository
@@ -333,6 +352,7 @@ public class EmployeeServiceImpl implements EmployeeService {
     }
 
     @Override
+    @Transactional
     public void delete(Long id) {
 
         if (!employeeRepository.existsById(id)) {

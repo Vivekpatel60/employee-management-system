@@ -10,28 +10,29 @@ import jakarta.validation.constraints.Size;
 
 public record EmployeeRequest(
 
-        @NotBlank
-        @Size(min = 4, max = 50)
+        @NotBlank(message = "Username is required")
+        @Pattern(regexp = "[a-zA-Z0-9_]{4,50}", message = "Username must contain 4-50 letters, numbers or underscores")
         String username,
 
-        @NotBlank
-        @Size(max = 100)
+        @NotBlank(message = "First name is required")
+        @Size(max = 100, message = "First name must be at most 100 characters")
         String firstName,
 
-        @NotBlank
-        @Size(max = 100)
+        @NotBlank(message = "Last name is required")
+        @Size(max = 100, message = "Last name must be at most 100 characters")
         String lastName,
 
-        @NotBlank
-        @Email
+        @NotBlank(message = "Email is required")
+        @Email(message = "Email must be valid")
+        @Size(max = 150, message = "Email must be at most 150 characters")
         String email,
 
-        @NotBlank
-        @Pattern(regexp = "[0-9]{10,15}")
+        @NotBlank(message = "Phone number is required")
+        @Pattern(regexp = "[0-9]{10,15}", message = "Phone number must contain 10-15 digits")
         String phone,
 
-        @NotBlank
-        @Size(min = 10, max = 72)
+        @NotBlank(message = "Password is required")
+        @Size(min = 10, max = 72, message = "Password must contain 10-72 characters")
         String password,
 
         Role role

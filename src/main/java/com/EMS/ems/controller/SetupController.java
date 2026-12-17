@@ -1,14 +1,14 @@
-
 package com.EMS.ems.controller;
 
+import com.EMS.ems.dto.SuperuserSetupForm;
 import com.EMS.ems.service.SetupService;
-
+import jakarta.validation.Valid;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
-
+import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 
 @Controller
 public class SetupController {
@@ -21,63 +21,37 @@ public class SetupController {
 
     @GetMapping("/")
     public String home() {
-
         if (!setupService.isSetupCompleted()) {
             return "redirect:/setup";
         }
-
         return "redirect:/login";
     }
 
     @GetMapping("/setup")
-    public String setupPage() {
-
+    public String setupPage(Model model) {
         if (setupService.isSetupCompleted()) {
             return "redirect:/login";
         }
-
+        if (!model.containsAttribute("setupForm")) {
+            model.addAttribute("setupForm", new SuperuserSetupForm("", "", ""));
+        }
         return "setup";
     }
-//registration mate
+
     @PostMapping("/setup")
     public String createSuperuser(
-            @RequestParam String username,
-            @RequestParam String password,
-            @RequestParam String confirmPassword,
+            @Valid @ModelAttribute("setupForm") SuperuserSetupForm form,
+            BindingResult bindingResult,
             Model model) {
-//password and username check karva
+        if (bindingResult.hasErrors()) {
+            return "setup";
+        }
+
         try {
-
-            username = username.trim();
-
-            if (!username.matches("[a-zA-Z0-9_]{4,30}")) {
-                throw new IllegalArgumentException(
-                        "Username must contain 4–30 letters, numbers or underscores."
-                );
-            }
-
-            if (password.length() < 10) {
-                throw new IllegalArgumentException(
-                        "Password must contain at least 10 characters."
-                );
-            }
-
-            if (!password.equals(confirmPassword)) {
-                throw new IllegalArgumentException(
-                        "Passwords do not match."
-                );
-            }
-
-            setupService.createSuperuser(username, password);
-
+            setupService.createSuperuser(form.username().trim(), form.password());
             return "redirect:/login?setup=success";
-
-        } catch (IllegalArgumentException |
-                 IllegalStateException ex) {
-
+        } catch (IllegalArgumentException | IllegalStateException ex) {
             model.addAttribute("error", ex.getMessage());
-            model.addAttribute("username", username);
-
             return "setup";
         }
     }

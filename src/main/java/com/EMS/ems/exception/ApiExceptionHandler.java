@@ -12,6 +12,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import jakarta.validation.ConstraintViolationException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -97,6 +98,19 @@ public class ApiExceptionHandler {
 
         recordRequestError(exception.getClass().getSimpleName(), String.join("; ", errors));
 
+        return ResponseEntity.badRequest().body(
+                ApiResponse.error(HttpStatus.BAD_REQUEST.value(), "Validation failed", errors));
+    }
+
+    @ExceptionHandler(ConstraintViolationException.class)
+    public ResponseEntity<ApiResponse<List<String>>> handleConstraintViolations(
+            ConstraintViolationException exception
+    ) {
+        List<String> errors = exception.getConstraintViolations()
+                .stream()
+                .map(violation -> violation.getPropertyPath() + ": " + violation.getMessage())
+                .toList();
+        recordRequestError(exception.getClass().getSimpleName(), String.join("; ", errors));
         return ResponseEntity.badRequest().body(
                 ApiResponse.error(HttpStatus.BAD_REQUEST.value(), "Validation failed", errors));
     }
