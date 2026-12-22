@@ -19,9 +19,6 @@ public class AuditLog {
     @Column(name = "span_id", length = 100)
     private String spanId;
 
-    @Column(name = "parent_span_id", length = 16)
-    private String parentSpanId;
-
     @Enumerated(EnumType.STRING)
     @Column(name = "action", nullable = false, length = 50)
     private AuditAction action;
@@ -92,14 +89,6 @@ public class AuditLog {
 
     public void setSpanId(String spanId) {
         this.spanId = spanId;
-    }
-
-    public String getParentSpanId() {
-        return parentSpanId;
-    }
-
-    public void setParentSpanId(String parentSpanId) {
-        this.parentSpanId = parentSpanId;
     }
 
     public AuditAction getAction() {

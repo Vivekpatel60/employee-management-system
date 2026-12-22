@@ -7,7 +7,7 @@
                     defaultValue="logs"/>
 
     <property name="LOG_PATTERN"
-              value="%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [traceId=%X{traceId:--}] [spanId=%X{spanId:--}] [parentSpanId=%X{parentSpanId:--}] [%thread] %logger{36} - %msg%n"/>
+              value="%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [traceId=%X{traceId:-N/A}] [spanId=%X{spanId:-N/A}] [%thread] %logger{36} - %msg%n"/>
 
     <!-- Console logging -->
     <appender name="CONSOLE"

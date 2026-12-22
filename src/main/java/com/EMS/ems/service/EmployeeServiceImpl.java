@@ -22,6 +22,7 @@ import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -85,6 +86,7 @@ public class EmployeeServiceImpl implements EmployeeService {
         employee.setLastName(request.lastName().trim());
         employee.setEmail(request.email().trim());
         employee.setPhone(request.phone());
+        employee.setDateOfBirth(request.dateOfBirth());
 
         employee.setPasswordHash(
                 passwordEncoder.encode(request.password())
@@ -99,8 +101,8 @@ public class EmployeeServiceImpl implements EmployeeService {
     }
 
     @Override
-    @Transactional(readOnly = true)
     public List<EmployeeResponse> getAllEmployees() {
+
         return employeeRepository.findAll()
                 .stream()
                 .map(EmployeeResponse::from)
@@ -110,7 +112,6 @@ public class EmployeeServiceImpl implements EmployeeService {
     // ADVANCED EMPLOYEE SEARCH
 
     @Override
-    @Transactional(readOnly = true)
     public List<EmployeeResponse> searchEmployees(
             Long id,
             String username,
@@ -120,22 +121,18 @@ public class EmployeeServiceImpl implements EmployeeService {
             String phone,
             Role role,
             Boolean enabled,
-            String keyword
+            String keyword,
+            LocalDate dateOfBirth,
+            Integer birthYear,
+            LocalDate dobFrom,
+            LocalDate dobTo
     ) {
 
-        if (role != null
-                && id == null
-                && normalize(username) == null
-                && normalize(firstName) == null
-                && normalize(lastName) == null
-                && normalize(email) == null
-                && normalize(phone) == null
-                && enabled == null
-                && normalize(keyword) == null) {
-            return employeeRepository.findAllByRole(role)
-                    .stream()
-                    .map(EmployeeResponse::from)
-                    .toList();
+        // Validate DOB range.
+        if (dobFrom != null && dobTo != null
+                && dobFrom.isAfter(dobTo)) {
+            throw new BusinessRuleViolationException(
+                    "DOB start date cannot be after DOB end date");
         }
 
         Specification<Employee> specification = (root, query, cb) -> {
@@ -173,10 +170,49 @@ public class EmployeeServiceImpl implements EmployeeService {
             }
 
             // Exact enabled/disabled filter
-            // Boolean false is also a valid filter.
             if (enabled != null) {
                 predicates.add(
                         cb.equal(root.get("enabled"), enabled)
+                );
+            }
+
+            // Exact date of birth filter
+            if (dateOfBirth != null) {
+                predicates.add(
+                        cb.equal(root.get("dateOfBirth"), dateOfBirth)
+                );
+            }
+
+            // Birth year filter
+            if (birthYear != null) {
+
+                LocalDate yearStart = LocalDate.of(birthYear, 1, 1);
+                LocalDate nextYearStart = yearStart.plusYears(1);
+
+                predicates.add(
+                        cb.greaterThanOrEqualTo(
+                                root.get("dateOfBirth"), yearStart)
+                );
+
+                predicates.add(
+                        cb.lessThan(
+                                root.get("dateOfBirth"), nextYearStart)
+                );
+            }
+
+            // DOB starting date filter
+            if (dobFrom != null) {
+                predicates.add(
+                        cb.greaterThanOrEqualTo(
+                                root.get("dateOfBirth"), dobFrom)
+                );
+            }
+
+            // DOB ending date filter
+            if (dobTo != null) {
+                predicates.add(
+                        cb.lessThanOrEqualTo(
+                                root.get("dateOfBirth"), dobTo)
                 );
             }
 
@@ -259,7 +295,6 @@ public class EmployeeServiceImpl implements EmployeeService {
     }
 
     @Override
-    @Transactional(readOnly = true)
     public EmployeeResponse getEmployee(Long id) {
 
         Employee employee = employeeRepository.findById(id)
@@ -271,7 +306,6 @@ public class EmployeeServiceImpl implements EmployeeService {
     }
 
     @Override
-    @Transactional(readOnly = true)
     public EmployeeResponse getByUsername(String username) {
 
         Employee employee = employeeRepository
@@ -314,6 +348,12 @@ public class EmployeeServiceImpl implements EmployeeService {
             }
         });
 
+        if (!employee.getPhone().equals(request.phone())
+                && employeeRepository.existsByPhone(request.phone())) {
+            throw new DuplicateEmployeeDataException(
+                    "Phone number already exists");
+        }
+
         Role role = request.role() == null
                 ? employee.getRole()
                 : request.role();
@@ -328,17 +368,12 @@ public class EmployeeServiceImpl implements EmployeeService {
                     "Only superuser can assign administrator role");
         }
 
-        if (!employee.getPhone().equals(request.phone())
-                && employeeRepository.existsByPhone(request.phone())) {
-            throw new DuplicateEmployeeDataException(
-                    "Phone number already exists");
-        }
-
         employee.setUsername(request.username().trim());
         employee.setFirstName(request.firstName().trim());
         employee.setLastName(request.lastName().trim());
         employee.setEmail(request.email().trim());
         employee.setPhone(request.phone());
+        employee.setDateOfBirth(request.dateOfBirth());
 
         employee.setPasswordHash(
                 passwordEncoder.encode(request.password())

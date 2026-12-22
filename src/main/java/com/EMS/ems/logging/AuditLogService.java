@@ -40,47 +40,54 @@ public class AuditLogService {
 
             logger.error(
                     "Database error while saving audit record. " +
-                            "Action: {}, Trace ID: {}, Error type: {}",
+                            "Action: {}, User: {}, Trace ID: {}",
                     auditLog.getAction(),
+                    auditLog.getUsername(),
                     auditLog.getTraceId(),
-                    ex.getClass().getSimpleName()
+                    ex
             );
 
         } catch (RuntimeException ex) {
 
             logger.error(
-                    "Unexpected error while saving audit record. Trace ID: {} | Error type: {}",
+                    "Unexpected error while saving audit record. Trace ID: {}",
                     auditLog.getTraceId(),
-                    ex.getClass().getSimpleName()
+                    ex
             );
         }
     }
 
+    // Retrieve all audit records
     @Transactional(readOnly = true)
     public List<AuditLog> getAllAuditLogs() {
         return auditLogRepository.findAll();
     }
 
+    // Retrieve audit records by username
     @Transactional(readOnly = true)
     public List<AuditLog> getAuditLogsByUsername(String username) {
         return auditLogRepository.findByUsername(username);
     }
 
+    // Retrieve audit records by action
     @Transactional(readOnly = true)
     public List<AuditLog> getAuditLogsByAction(AuditAction action) {
         return auditLogRepository.findByAction(action);
     }
 
+    // Retrieve audit records by trace ID
     @Transactional(readOnly = true)
     public List<AuditLog> getAuditLogsByTraceId(String traceId) {
         return auditLogRepository.findByTraceId(traceId);
     }
 
+    // Retrieve audit records by endpoint
     @Transactional(readOnly = true)
     public List<AuditLog> getAuditLogsByEndpoint(String endpoint) {
         return auditLogRepository.findByEndpoint(endpoint);
     }
 
+    // Retrieve audit records by HTTP status
     @Transactional(readOnly = true)
     public List<AuditLog> getAuditLogsByStatusCode(Integer statusCode) {
         return auditLogRepository.findByStatusCode(statusCode);

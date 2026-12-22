@@ -29,7 +29,6 @@ public class SetupService {
         this.passwordEncoder = passwordEncoder;
     }
 
-    @Transactional(readOnly = true)
     public boolean isSetupCompleted() {
         return configurationRepository.findById(1L)
                 .map(SystemConfiguration::isSetupCompleted)

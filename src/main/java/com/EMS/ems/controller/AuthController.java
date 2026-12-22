@@ -3,7 +3,6 @@ package com.EMS.ems.controller;
 
 import com.EMS.ems.dto.LoginRequest;
 import com.EMS.ems.dto.LoginResponse;
-import com.EMS.ems.dto.ApiResponse;
 import com.EMS.ems.service.AuthService;
 
 import jakarta.validation.Valid;
@@ -35,22 +34,22 @@ public class AuthController {
 
             LoginResponse response = authService.login(request);
 
-            return ResponseEntity.ok(ApiResponse.success(200, "Login successful", response));
+            return ResponseEntity.ok(response);
 
         } catch (IllegalArgumentException ex) {
 
             return ResponseEntity
                     .status(HttpStatus.UNAUTHORIZED)
-                    .body(ApiResponse.error(HttpStatus.UNAUTHORIZED.value(), ex.getMessage()));
+                    .body(Map.of("message", ex.getMessage()));
         }
     }
 //Fetching mate
     @GetMapping("/me")
-    public ResponseEntity<ApiResponse<Map<String, Object>>> currentUser(
+    public ResponseEntity<?> currentUser(
             Authentication authentication
     ) {
 
-        return ResponseEntity.ok(ApiResponse.success(200, "Current user retrieved successfully",
+        return ResponseEntity.ok(
                 Map.of(
                         "username", authentication.getName(),
                         "roles", authentication.getAuthorities()
@@ -58,13 +57,18 @@ public class AuthController {
                                 .map(authority ->
                                         authority.getAuthority())
                                 .toList()
-                )));
+                )
+        );
     }
 //Post logout
     @PostMapping("/logout")
     public ResponseEntity<?> logout() {
 
-        return ResponseEntity.ok(ApiResponse.success(200,
-                "Logout successful. Discard your JWT token.", null));
+        return ResponseEntity.ok(
+                Map.of(
+                        "message",
+                        "Logout successful. Discard your JWT token."
+                )
+        );
     }
 }

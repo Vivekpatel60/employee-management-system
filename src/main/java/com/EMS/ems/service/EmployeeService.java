@@ -5,6 +5,7 @@ import com.EMS.ems.dto.EmployeeRequest;
 import com.EMS.ems.dto.EmployeeResponse;
 import com.EMS.ems.entity.Role;
 
+import java.time.LocalDate;
 import java.util.List;
 
 public interface EmployeeService {
@@ -25,7 +26,11 @@ public interface EmployeeService {
             String phone,
             Role role,
             Boolean enabled,
-            String keyword
+            String keyword,
+            LocalDate dateOfBirth,
+            Integer birthYear,
+            LocalDate dobFrom,
+            LocalDate dobTo
     );
 
     EmployeeResponse getEmployee(Long id);

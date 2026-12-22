@@ -2,7 +2,6 @@
 package com.EMS.ems.controller;
 
 import com.EMS.ems.dto.SuperuserSetupRequest;
-import com.EMS.ems.dto.ApiResponse;
 import com.EMS.ems.service.SetupService;
 
 import jakarta.validation.Valid;
@@ -13,7 +12,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
-
 
 @RestController
 @RequestMapping("/api/setup")
@@ -26,7 +24,7 @@ public class ApiSetupController {
     }
 
     @PostMapping("/superuser")
-    public ResponseEntity<ApiResponse<?>> createSuperuser(
+    public ResponseEntity<?> createSuperuser(
             @Valid @RequestBody SuperuserSetupRequest request
     ) {
 
@@ -39,15 +37,22 @@ public class ApiSetupController {
 
             return ResponseEntity
                     .status(HttpStatus.CREATED)
-                    .body(ApiResponse.success(HttpStatus.CREATED.value(),
-                            "Superuser created successfully", Map.of("username", request.username())));
+                    .body(Map.of(
+                            "message",
+                            "Superuser created successfully",
+                            "username",
+                            request.username()
+                    ));
 
         } catch (IllegalArgumentException |
                  IllegalStateException ex) {
 
             return ResponseEntity
                     .badRequest()
-                    .body(ApiResponse.error(HttpStatus.BAD_REQUEST.value(), ex.getMessage()));
+                    .body(Map.of(
+                            "message",
+                            ex.getMessage()
+                    ));
         }
     }
 }

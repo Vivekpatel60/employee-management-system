@@ -7,34 +7,39 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import jakarta.validation.constraints.PastOrPresent;
+
+import java.time.LocalDate;
 
 public record EmployeeRequest(
 
-        @NotBlank(message = "Username is required")
-        @Pattern(regexp = "[a-zA-Z0-9_]{4,50}", message = "Username must contain 4-50 letters, numbers or underscores")
+        @NotBlank
+        @Size(min = 4, max = 50)
         String username,
 
-        @NotBlank(message = "First name is required")
-        @Size(max = 100, message = "First name must be at most 100 characters")
+        @NotBlank
+        @Size(max = 100)
         String firstName,
 
-        @NotBlank(message = "Last name is required")
-        @Size(max = 100, message = "Last name must be at most 100 characters")
+        @NotBlank
+        @Size(max = 100)
         String lastName,
 
-        @NotBlank(message = "Email is required")
-        @Email(message = "Email must be valid")
-        @Size(max = 150, message = "Email must be at most 150 characters")
+        @NotBlank
+        @Email
         String email,
 
-        @NotBlank(message = "Phone number is required")
-        @Pattern(regexp = "[0-9]{10,15}", message = "Phone number must contain 10-15 digits")
+        @NotBlank
+        @Pattern(regexp = "[0-9]{10,15}")
         String phone,
 
-        @NotBlank(message = "Password is required")
-        @Size(min = 10, max = 72, message = "Password must contain 10-72 characters")
+        @NotBlank
+        @Size(min = 10, max = 72)
         String password,
 
-        Role role
+        Role role,
+
+        @PastOrPresent(message = "Date of birth cannot be in the future")
+        LocalDate dateOfBirth
 
 ) {}

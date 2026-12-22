@@ -2,7 +2,9 @@ package com.EMS.ems.dto;
 
 import org.slf4j.MDC;
 
-/** Consistent envelope returned by every REST API endpoint. */
+/**
+ * Consistent envelope returned by every REST API endpoint.
+ */
 public record ApiResponse<T>(boolean success, int status, String message, T data, String traceId) {
 
     public static <T> ApiResponse<T> success(int status, String message, T data) {

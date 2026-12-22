@@ -1,26 +1,24 @@
 
 package com.EMS.ems.controller;
 
+import com.EMS.ems.dto.ApiResponse;
 import com.EMS.ems.dto.EmployeeRequest;
 import com.EMS.ems.dto.EmployeeResponse;
-import com.EMS.ems.dto.ApiResponse;
 import com.EMS.ems.entity.Role;
 import com.EMS.ems.service.EmployeeService;
 
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.Positive;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 
 import org.springframework.web.bind.annotation.*;
-import org.springframework.validation.annotation.Validated;
 
+import java.time.LocalDate;
 import java.util.List;
 
 @RestController
-@Validated
 @RequestMapping("/api/employees")
 public class EmployeeController {
 
@@ -37,6 +35,7 @@ public class EmployeeController {
                         .equals("ROLE_SUPERUSER"));
     }
 
+    // Register employee
     @PostMapping
     public ResponseEntity<ApiResponse<EmployeeResponse>> register(
             @Valid @RequestBody EmployeeRequest request,
@@ -50,14 +49,17 @@ public class EmployeeController {
 
         return ResponseEntity
                 .status(HttpStatus.CREATED)
-                .body(ApiResponse.success(HttpStatus.CREATED.value(), "Employee registered successfully", employee));
+                .body(ApiResponse.success(
+                        HttpStatus.CREATED.value(),
+                        "Employee registered successfully",
+                        employee
+                ));
     }
 
-    // GET ALL EMPLOYEES + ADVANCED SEARCH
-
+    // Get all employees + advanced search
     @GetMapping
-    public ApiResponse<List<EmployeeResponse>> getAllEmployees(
-            @RequestParam(required = false) @Positive(message = "Employee ID must be positive") Long id,
+    public ResponseEntity<ApiResponse<List<EmployeeResponse>>> getAllEmployees(
+            @RequestParam(required = false) Long id,
             @RequestParam(required = false) String username,
             @RequestParam(required = false) String firstName,
             @RequestParam(required = false) String lastName,
@@ -65,62 +67,79 @@ public class EmployeeController {
             @RequestParam(required = false) String phone,
             @RequestParam(required = false) Role role,
             @RequestParam(required = false) Boolean enabled,
-            @RequestParam(required = false) String keyword
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) LocalDate dateOfBirth,
+            @RequestParam(required = false) Integer birthYear,
+            @RequestParam(required = false) LocalDate dobFrom,
+            @RequestParam(required = false) LocalDate dobTo
     ) {
 
-        boolean noFilters = id == null
-                && isBlank(username)
-                && isBlank(firstName)
-                && isBlank(lastName)
-                && isBlank(email)
-                && isBlank(phone)
-                && role == null
-                && enabled == null
-                && isBlank(keyword);
+        List<EmployeeResponse> employees =
+                employeeService.searchEmployees(
+                        id,
+                        username,
+                        firstName,
+                        lastName,
+                        email,
+                        phone,
+                        role,
+                        enabled,
+                        keyword,
+                        dateOfBirth,
+                        birthYear,
+                        dobFrom,
+                        dobTo
+                );
 
-        if (noFilters) {
-            return ApiResponse.success(200, "Employees retrieved successfully",
-                    employeeService.getAllEmployees());
-        }
-
-        List<EmployeeResponse> employees = employeeService.searchEmployees(
-                id,
-                username,
-                firstName,
-                lastName,
-                email,
-                phone,
-                role,
-                enabled,
-                keyword
+        return ResponseEntity.ok(
+                ApiResponse.success(
+                        HttpStatus.OK.value(),
+                        "Employees fetched successfully",
+                        employees
+                )
         );
-        return ApiResponse.success(200, "Employees retrieved successfully", employees);
     }
 
-    private boolean isBlank(String value) {
-        return value == null || value.isBlank();
-    }
-
+    // Get employee by ID
     @GetMapping("/{id}")
-    public ApiResponse<EmployeeResponse> getEmployee(
-            @PathVariable @Positive(message = "Employee ID must be positive") Long id
+    public ResponseEntity<ApiResponse<EmployeeResponse>> getEmployee(
+            @PathVariable Long id
     ) {
 
-        return ApiResponse.success(200, "Employee retrieved successfully", employeeService.getEmployee(id));
+        EmployeeResponse employee = employeeService.getEmployee(id);
+
+        return ResponseEntity.ok(
+                ApiResponse.success(
+                        HttpStatus.OK.value(),
+                        "Employee fetched successfully",
+                        employee
+                )
+        );
     }
 
+    // Get logged-in employee profile
     @GetMapping("/me")
-    public ApiResponse<EmployeeResponse> myProfile(
+    public ResponseEntity<ApiResponse<EmployeeResponse>> myProfile(
             Authentication authentication
     ) {
 
-        return ApiResponse.success(200, "Profile retrieved successfully",
-                employeeService.getByUsername(authentication.getName()));
+        EmployeeResponse employee = employeeService.getByUsername(
+                authentication.getName()
+        );
+
+        return ResponseEntity.ok(
+                ApiResponse.success(
+                        HttpStatus.OK.value(),
+                        "Profile fetched successfully",
+                        employee
+                )
+        );
     }
 
+    // Update employee
     @PutMapping("/{id}")
     public ResponseEntity<ApiResponse<EmployeeResponse>> updateEmployee(
-            @PathVariable @Positive(message = "Employee ID must be positive") Long id,
+            @PathVariable Long id,
             @Valid @RequestBody EmployeeRequest request,
             Authentication authentication
     ) {
@@ -131,16 +150,29 @@ public class EmployeeController {
                 isSuperuser(authentication)
         );
 
-        return ResponseEntity.ok(ApiResponse.success(200, "Employee updated successfully", updated));
+        return ResponseEntity.ok(
+                ApiResponse.success(
+                        HttpStatus.OK.value(),
+                        "Employee updated successfully",
+                        updated
+                )
+        );
     }
 
+    // Delete employee
     @DeleteMapping("/{id}")
     public ResponseEntity<ApiResponse<Void>> deleteEmployee(
-            @PathVariable @Positive(message = "Employee ID must be positive") Long id
+            @PathVariable Long id
     ) {
 
         employeeService.delete(id);
 
-        return ResponseEntity.ok(ApiResponse.success(200, "Employee deleted successfully", null));
+        return ResponseEntity.ok(
+                ApiResponse.success(
+                        HttpStatus.OK.value(),
+                        "Employee deleted successfully",
+                        null
+                )
+        );
     }
 }

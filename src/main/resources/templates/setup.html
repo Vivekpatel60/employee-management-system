@@ -90,28 +90,24 @@
     <p>Create your first Superuser account</p>
 
     <div class="error" th:if="${error}" th:text="${error}"></div>
-    <form th:action="@{/setup}" th:object="${setupForm}" method="post">
 
-        <div class="error" th:if="${#fields.hasErrors('*')}">
-            <ul>
-                <li th:each="validationError : ${#fields.errors('*')}" th:text="${validationError}"></li>
-            </ul>
-        </div>
+    <form th:action="@{/setup}" method="post">
 
         <label>Superuser Username</label>
 
         <input type="text"
-               th:field="*{username}"
+               name="username"
                placeholder="Enter username"
                minlength="4"
                maxlength="30"
                pattern="[a-zA-Z0-9_]+"
+               th:value="${username}"
                required>
 
         <label>Password</label>
 
         <input type="password"
-               th:field="*{password}"
+               name="password"
                placeholder="Create password"
                minlength="10"
                required>
@@ -119,7 +115,7 @@
         <label>Confirm Password</label>
 
         <input type="password"
-               th:field="*{confirmPassword}"
+               name="confirmPassword"
                placeholder="Confirm password"
                minlength="10"
                required>

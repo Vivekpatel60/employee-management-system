@@ -3,13 +3,11 @@ package com.EMS.ems.config;
 
 import com.EMS.ems.security.JwtAuthenticationFilter;
 import com.EMS.ems.service.UserDetailsServiceImpl;
-import com.EMS.ems.logging.RequestErrorContext;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpMethod;
-import org.springframework.http.MediaType;
 import com.EMS.ems.logging.RequestLoggingFilter;
 
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
@@ -21,10 +19,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.web.AuthenticationEntryPoint;
-import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
-import org.slf4j.MDC;
 
 @Configuration
 public class SecurityConfig {
@@ -65,11 +60,6 @@ public class SecurityConfig {
                         )
                 )
 
-                .exceptionHandling(exceptions -> exceptions
-                        .authenticationEntryPoint(apiAuthenticationEntryPoint())
-                        .accessDeniedHandler(apiAccessDeniedHandler())
-                )
-
                 .authorizeHttpRequests(auth -> auth
 
                         .requestMatchers(
@@ -102,34 +92,6 @@ public class SecurityConfig {
         http.addFilterAfter(requestLoggingFilter, JwtAuthenticationFilter.class);
 
         return http.build();
-    }
-
-    private AuthenticationEntryPoint apiAuthenticationEntryPoint() {
-        return (request, response, exception) -> {
-            response.setStatus(401);
-            response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-            RequestErrorContext.set(request, exception.getClass().getSimpleName(),
-                    "Authentication is required or the token is invalid");
-            response.getWriter().write(
-                    "{\"success\":false,\"status\":401,\"message\":\"Authentication is required or the token is invalid\",\"data\":null,\"traceId\":\""
-                            + jsonSafe(MDC.get("traceId")) + "\"}");
-        };
-    }
-
-    private AccessDeniedHandler apiAccessDeniedHandler() {
-        return (request, response, exception) -> {
-            response.setStatus(403);
-            response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-            RequestErrorContext.set(request, exception.getClass().getSimpleName(),
-                    "You do not have permission to access this resource");
-            response.getWriter().write(
-                    "{\"success\":false,\"status\":403,\"message\":\"You do not have permission to access this resource\",\"data\":null,\"traceId\":\""
-                            + jsonSafe(MDC.get("traceId")) + "\"}");
-        };
-    }
-
-    private String jsonSafe(String value) {
-        return value == null ? "" : value.replace("\\", "\\\\").replace("\"", "\\\"");
     }
 
     // Browser security: session and form login

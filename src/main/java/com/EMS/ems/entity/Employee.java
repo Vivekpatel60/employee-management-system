@@ -2,6 +2,7 @@
 package com.EMS.ems.entity;
 
 import jakarta.persistence.*;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Entity
@@ -21,7 +22,7 @@ public class Employee {
     @Column(length = 100, nullable = true)
     private String lastName;
 
-    @Column(unique = true,nullable = true, length = 150)
+    @Column(unique = true, nullable = true, length = 150)
     private String email;
 
     @Column(unique = true, length = 15, nullable = true)
@@ -36,6 +37,10 @@ public class Employee {
 
     @Column(nullable = false)
     private boolean enabled = true;
+
+    // NEW FIELD
+    @Column(name = "date_of_birth")
+    private LocalDate dateOfBirth;
 
     private LocalDateTime createdAt;
 
@@ -127,6 +132,16 @@ public class Employee {
 
     public void setEnabled(boolean enabled) {
         this.enabled = enabled;
+    }
+
+    // NEW GETTER AND SETTER
+
+    public LocalDate getDateOfBirth() {
+        return dateOfBirth;
+    }
+
+    public void setDateOfBirth(LocalDate dateOfBirth) {
+        this.dateOfBirth = dateOfBirth;
     }
 
     public LocalDateTime getCreatedAt() {
