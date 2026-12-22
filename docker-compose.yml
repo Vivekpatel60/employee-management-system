@@ -1,6 +1,7 @@
 
 services:
 
+<<<<<<< HEAD
   postgres-db:
     image: postgres:17
     container_name: ems-postgres
@@ -22,15 +23,25 @@ services:
 
   mysql-db:
     profiles: ["mysql"]
+=======
+  mysql-db:
+>>>>>>> origin/main
     image: mysql:8.4
     container_name: ems-mysql
     restart: always
 
     environment:
+<<<<<<< HEAD
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env}
       MYSQL_DATABASE: ${MYSQL_DATABASE:-ems_database}
       MYSQL_USER: ${MYSQL_USER:-ems_user}
       MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env}
+=======
+      MYSQL_ROOT_PASSWORD: RootEMS@2026
+      MYSQL_DATABASE: ems_database
+      MYSQL_USER: ems_user
+      MYSQL_PASSWORD: EmsUser@2026
+>>>>>>> origin/main
 
     ports:
       - "3308:3306"
@@ -46,7 +57,10 @@ services:
       start_period: 30s
 
   phpmyadmin:
+<<<<<<< HEAD
     profiles: ["mysql"]
+=======
+>>>>>>> origin/main
     image: phpmyadmin:latest
     container_name: ems-phpmyadmin
     restart: always
@@ -63,5 +77,8 @@ services:
         condition: service_healthy
 
 volumes:
+<<<<<<< HEAD
   ems_postgres_data:
+=======
+>>>>>>> origin/main
   ems_mysql_data:

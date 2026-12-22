@@ -9,8 +9,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+<<<<<<< HEAD
 import org.springframework.data.domain.PageRequest;
 import com.EMS.ems.dto.ErrorAuditResponse;
+=======
+>>>>>>> origin/main
 
 @Service
 public class AuditLogService {
@@ -32,8 +35,14 @@ public class AuditLogService {
             auditLogRepository.save(auditLog);
 
             logger.debug(
+<<<<<<< HEAD
                     "Audit record saved. Action: {}, Trace ID: {}",
                     auditLog.getAction(),
+=======
+                    "Audit record saved. Action: {}, User: {}, Trace ID: {}",
+                    auditLog.getAction(),
+                    auditLog.getUsername(),
+>>>>>>> origin/main
                     auditLog.getTraceId()
             );
 
@@ -41,18 +50,32 @@ public class AuditLogService {
 
             logger.error(
                     "Database error while saving audit record. " +
+<<<<<<< HEAD
                             "Action: {}, Trace ID: {}",
                     auditLog.getAction(),
                     auditLog.getTraceId(),
                     ex.getClass().getSimpleName()
+=======
+                            "Action: {}, User: {}, Trace ID: {}",
+                    auditLog.getAction(),
+                    auditLog.getUsername(),
+                    auditLog.getTraceId(),
+                    ex
+>>>>>>> origin/main
             );
 
         } catch (RuntimeException ex) {
 
             logger.error(
+<<<<<<< HEAD
                     "Unexpected error while saving audit record. Trace ID: {} ErrorName: {}",
                     auditLog.getTraceId(),
                     ex.getClass().getSimpleName()
+=======
+                    "Unexpected error while saving audit record. Trace ID: {}",
+                    auditLog.getTraceId(),
+                    ex
+>>>>>>> origin/main
             );
         }
     }
@@ -92,6 +115,7 @@ public class AuditLogService {
     public List<AuditLog> getAuditLogsByStatusCode(Integer statusCode) {
         return auditLogRepository.findByStatusCode(statusCode);
     }
+<<<<<<< HEAD
 
     @Transactional(readOnly = true)
     public List<ErrorAuditResponse> getRecentErrors(int requestedLimit) {
@@ -103,4 +127,6 @@ public class AuditLogService {
                 .map(ErrorAuditResponse::from)
                 .toList();
     }
+=======
+>>>>>>> origin/main
 }

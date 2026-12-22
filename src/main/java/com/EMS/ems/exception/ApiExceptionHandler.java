@@ -2,7 +2,10 @@
 package com.EMS.ems.exception;
 
 import com.EMS.ems.dto.ApiResponse;
+<<<<<<< HEAD
 import com.EMS.ems.logging.RequestErrorContext;
+=======
+>>>>>>> origin/main
 
 import java.io.IOException;
 import java.net.ConnectException;
@@ -31,8 +34,11 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+<<<<<<< HEAD
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
+=======
+>>>>>>> origin/main
 
 @RestControllerAdvice
 public class ApiExceptionHandler {
@@ -49,7 +55,15 @@ public class ApiExceptionHandler {
     public ResponseEntity<ApiResponse<Void>> handleEmployeeNotFound(
             EmployeeNotFoundException exception) {
         recordExceptionForAudit(exception);
+<<<<<<< HEAD
         logger.warn("Employee lookup failed");
+=======
+        logger.warn(
+                "Employee not found | Trace ID: {} | Reason: {}",
+                MDC.get("traceId"),
+                exception.getMessage()
+        );
+>>>>>>> origin/main
 
         return errorResponse(
                 HttpStatus.NOT_FOUND,
@@ -62,7 +76,15 @@ public class ApiExceptionHandler {
     public ResponseEntity<ApiResponse<Void>> handleDuplicateEmployeeData(
             DuplicateEmployeeDataException exception) {
         recordExceptionForAudit(exception);
+<<<<<<< HEAD
         logger.warn("Duplicate employee data rejected");
+=======
+        logger.warn(
+                "Duplicate employee data | Trace ID: {} | Reason: {}",
+                MDC.get("traceId"),
+                exception.getMessage()
+        );
+>>>>>>> origin/main
 
         return errorResponse(
                 HttpStatus.CONFLICT,
@@ -75,7 +97,15 @@ public class ApiExceptionHandler {
     public ResponseEntity<ApiResponse<Void>> handleBusinessRuleViolation(
             BusinessRuleViolationException exception) {
         recordExceptionForAudit(exception);
+<<<<<<< HEAD
         logger.warn("Business rule validation failed");
+=======
+        logger.warn(
+                "Business rule violation | Trace ID: {} | Reason: {}",
+                MDC.get("traceId"),
+                exception.getMessage()
+        );
+>>>>>>> origin/main
 
         return errorResponse(
                 HttpStatus.BAD_REQUEST,
@@ -120,11 +150,23 @@ public class ApiExceptionHandler {
     public ResponseEntity<ApiResponse<Void>> handleMissingParameter(
             MissingServletRequestParameterException exception) {
         recordExceptionForAudit(exception);
+<<<<<<< HEAD
         logger.warn("Required request parameter is missing");
 
         return errorResponse(
                 HttpStatus.BAD_REQUEST,
                 "A required request parameter is missing."
+=======
+        logger.warn(
+                "Missing request parameter | Trace ID: {} | Reason: {}",
+                MDC.get("traceId"),
+                exception.getMessage()
+        );
+
+        return errorResponse(
+                HttpStatus.BAD_REQUEST,
+                exception.getMessage()
+>>>>>>> origin/main
         );
     }
 
@@ -170,7 +212,15 @@ public class ApiExceptionHandler {
     public ResponseEntity<ApiResponse<Void>> handleFileAccessDenied(
             AccessDeniedException exception) {
         recordExceptionForAudit(exception);
+<<<<<<< HEAD
         logger.error("File access denied");
+=======
+        logger.error(
+                "File access denied | Trace ID: {}",
+                MDC.get("traceId"),
+                exception
+        );
+>>>>>>> origin/main
 
         return errorResponse(
                 HttpStatus.INTERNAL_SERVER_ERROR,
@@ -199,7 +249,15 @@ public class ApiExceptionHandler {
 
         if (diskFull) {
 
+<<<<<<< HEAD
             logger.error("Disk storage exhausted");
+=======
+            logger.error(
+                    "Disk storage exhausted | Trace ID: {}",
+                    MDC.get("traceId"),
+                    exception
+            );
+>>>>>>> origin/main
 
             return errorResponse(
                     HttpStatus.INSUFFICIENT_STORAGE,
@@ -207,7 +265,16 @@ public class ApiExceptionHandler {
             );
         }
 
+<<<<<<< HEAD
         logger.error("File system operation failed");
+=======
+        logger.error(
+                "File system error | Trace ID: {} | Reason: {}",
+                MDC.get("traceId"),
+                exception.getMessage(),
+                exception
+        );
+>>>>>>> origin/main
 
         return errorResponse(
                 HttpStatus.INTERNAL_SERVER_ERROR,
@@ -226,7 +293,15 @@ public class ApiExceptionHandler {
     public ResponseEntity<ApiResponse<Void>> handleSocketTimeout(
             SocketTimeoutException exception) {
         recordExceptionForAudit(exception);
+<<<<<<< HEAD
         logger.error("Network operation timed out");
+=======
+        logger.error(
+                "Network timeout | Trace ID: {}",
+                MDC.get("traceId"),
+                exception
+        );
+>>>>>>> origin/main
 
         return errorResponse(
                 HttpStatus.GATEWAY_TIMEOUT,
@@ -239,7 +314,15 @@ public class ApiExceptionHandler {
     public ResponseEntity<ApiResponse<Void>> handleConnectionFailure(
             ConnectException exception) {
         recordExceptionForAudit(exception);
+<<<<<<< HEAD
         logger.error("External connection failed");
+=======
+        logger.error(
+                "Connection failure | Trace ID: {}",
+                MDC.get("traceId"),
+                exception
+        );
+>>>>>>> origin/main
 
         return errorResponse(
                 HttpStatus.SERVICE_UNAVAILABLE,
@@ -248,15 +331,19 @@ public class ApiExceptionHandler {
     }
     private void recordExceptionForAudit(Exception exception) {
 
+<<<<<<< HEAD
         String location = errorLocation(exception);
         MDC.put("errorName", exception.getClass().getSimpleName());
         MDC.put("errorLocation", location);
 
+=======
+>>>>>>> origin/main
         ServletRequestAttributes attributes =
                 (ServletRequestAttributes)
                         RequestContextHolder.getRequestAttributes();
 
         if (attributes != null) {
+<<<<<<< HEAD
             RequestErrorContext.set(attributes.getRequest(),
                     exception.getClass().getSimpleName(),
                     "Request failed; use the traceId to correlate with server diagnostics.",
@@ -271,13 +358,36 @@ public class ApiExceptionHandler {
                 .map(frame -> frame.getClassName() + "." + frame.getMethodName()
                         + ":" + frame.getLineNumber())
                 .orElse(exception.getClass().getName());
+=======
+            attributes.getRequest().setAttribute(
+                    "auditErrorType",
+                    exception.getClass().getSimpleName()
+            );
+
+            attributes.getRequest().setAttribute(
+                    "auditErrorMessage",
+                    exception.getMessage() == null
+                            ? "No exception message available."
+                            : exception.getMessage()
+            );
+        }
+>>>>>>> origin/main
     }
     // Device and general input/output failure - HTTP 503
     @ExceptionHandler(IOException.class)
     public ResponseEntity<ApiResponse<Void>> handleIOException(
             IOException exception) {
         recordExceptionForAudit(exception);
+<<<<<<< HEAD
         logger.error("Device or I/O operation failed");
+=======
+        logger.error(
+                "Device or I/O failure | Trace ID: {} | Reason: {}",
+                MDC.get("traceId"),
+                exception.getMessage(),
+                exception
+        );
+>>>>>>> origin/main
 
         return errorResponse(
                 HttpStatus.SERVICE_UNAVAILABLE,
@@ -294,7 +404,15 @@ public class ApiExceptionHandler {
     public ResponseEntity<ApiResponse<Void>> handleDatabaseIntegrity(
             DataIntegrityViolationException exception) {
         recordExceptionForAudit(exception);
+<<<<<<< HEAD
         logger.error("Database integrity violation");
+=======
+        logger.error(
+                "Database integrity violation | Trace ID: {}",
+                MDC.get("traceId"),
+                exception
+        );
+>>>>>>> origin/main
 
         return errorResponse(
                 HttpStatus.CONFLICT,
@@ -307,7 +425,15 @@ public class ApiExceptionHandler {
     public ResponseEntity<ApiResponse<Void>> handleDatabaseUnavailable(
             DataAccessResourceFailureException exception) {
         recordExceptionForAudit(exception);
+<<<<<<< HEAD
         logger.error("Database unavailable");
+=======
+        logger.error(
+                "Database unavailable | Trace ID: {}",
+                MDC.get("traceId"),
+                exception
+        );
+>>>>>>> origin/main
 
         return errorResponse(
                 HttpStatus.SERVICE_UNAVAILABLE,
@@ -320,7 +446,15 @@ public class ApiExceptionHandler {
     public ResponseEntity<ApiResponse<Void>> handleDatabaseError(
             DataAccessException exception) {
         recordExceptionForAudit(exception);
+<<<<<<< HEAD
         logger.error("Database operation failed");
+=======
+        logger.error(
+                "Database operation failed | Trace ID: {}",
+                MDC.get("traceId"),
+                exception
+        );
+>>>>>>> origin/main
 
         return errorResponse(
                 HttpStatus.INTERNAL_SERVER_ERROR,
@@ -332,6 +466,7 @@ public class ApiExceptionHandler {
     // GLOBAL EXCEPTION HANDLER
     // ==========================================
 
+<<<<<<< HEAD
     @ExceptionHandler(NoResourceFoundException.class)
     public ResponseEntity<ApiResponse<Void>> handleRouteNotFound(
             NoResourceFoundException exception) {
@@ -350,12 +485,23 @@ public class ApiExceptionHandler {
                 "HTTP method is not supported for this endpoint.");
     }
 
+=======
+>>>>>>> origin/main
     // Unexpected errors - HTTP 500
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiResponse<Void>> handleGeneralException(
             Exception exception) {
         recordExceptionForAudit(exception);
+<<<<<<< HEAD
         logger.error("Unexpected application error");
+=======
+        logger.error(
+                "Unexpected application error | Trace ID: {} | Exception: {}",
+                MDC.get("traceId"),
+                exception.getMessage(),
+                exception
+        );
+>>>>>>> origin/main
 
         return errorResponse(
                 HttpStatus.INTERNAL_SERVER_ERROR,

@@ -18,17 +18,23 @@
     import org.springframework.web.filter.OncePerRequestFilter;
     
     import java.io.IOException;
+<<<<<<< HEAD
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+=======
+>>>>>>> origin/main
     import java.util.UUID;
     import java.util.stream.Collectors;
     
     @Component
     public class RequestLoggingFilter extends OncePerRequestFilter {
+<<<<<<< HEAD
 
         private static final Pattern TRACEPARENT = Pattern.compile(
                 "^00-(?!00000000000000000000000000000000)([0-9a-fA-F]{32})-"
                         + "(?!0000000000000000)([0-9a-fA-F]{16})-[0-9a-fA-F]{2}$");
+=======
+>>>>>>> origin/main
     
         private static final Logger logger =
                 LoggerFactory.getLogger(RequestLoggingFilter.class);
@@ -49,6 +55,7 @@ import java.util.regex.Pattern;
             // Preserve existing MDC values
             String previousTraceId = MDC.get("traceId");
             String previousSpanId = MDC.get("spanId");
+<<<<<<< HEAD
             String previousErrorName = MDC.get("errorName");
             String previousErrorLocation = MDC.get("errorLocation");
     
@@ -59,6 +66,13 @@ import java.util.regex.Pattern;
             String traceId = parent.matches()
                     ? parent.group(1).toLowerCase(java.util.Locale.ROOT)
                     : UUID.randomUUID().toString().replace("-", "");
+=======
+    
+            // Generate Trace ID and Span ID
+            String traceId = UUID.randomUUID()
+                    .toString()
+                    .replace("-", "");
+>>>>>>> origin/main
     
             String spanId = UUID.randomUUID()
                     .toString()
@@ -77,13 +91,19 @@ import java.util.regex.Pattern;
                 // Add identifiers to logging context
                 MDC.put("traceId", traceId);
                 MDC.put("spanId", spanId);
+<<<<<<< HEAD
                 MDC.remove("errorName");
                 MDC.remove("errorLocation");
+=======
+>>>>>>> origin/main
     
                 // Return identifiers to client
                 response.setHeader("X-Trace-Id", traceId);
                 response.setHeader("X-Span-Id", spanId);
+<<<<<<< HEAD
                 response.setHeader("traceparent", "00-" + traceId + "-" + spanId + "-01");
+=======
+>>>>>>> origin/main
     
                 logger.info(
                         "Incoming request: {} {}",
@@ -97,6 +117,7 @@ import java.util.regex.Pattern;
             } catch (IOException | ServletException | RuntimeException ex) {
     
                 exceptionType = ex.getClass().getSimpleName();
+<<<<<<< HEAD
                 exceptionMessage = "Request failed; use the traceId to correlate with server diagnostics.";
                 MDC.put("errorName", exceptionType);
                 String location = java.util.Arrays.stream(ex.getStackTrace())
@@ -106,6 +127,9 @@ import java.util.regex.Pattern;
                                 + ":" + frame.getLineNumber())
                         .orElse(ex.getClass().getName());
                 MDC.put("errorLocation", location);
+=======
+                exceptionMessage = ex.getMessage();
+>>>>>>> origin/main
     
                 // Set HTTP 500 only for an unhandled server error
                 if (!response.isCommitted() && response.getStatus() < 400) {
@@ -114,7 +138,17 @@ import java.util.regex.Pattern;
                     );
                 }
     
+<<<<<<< HEAD
                 logger.error("Unhandled request failure");
+=======
+                logger.error(
+                        "Unhandled exception | Method: {} | Endpoint: {} | Trace ID: {}",
+                        request.getMethod(),
+                        request.getRequestURI(),
+                        traceId,
+                        ex
+                );
+>>>>>>> origin/main
     
                 throw ex;
     
@@ -127,6 +161,12 @@ import java.util.regex.Pattern;
     
                     long responseTimeMs = executionTime / 1_000_000;
     
+<<<<<<< HEAD
+=======
+                    double responseTimeSeconds =
+                            executionTime / 1_000_000_000.0;
+    
+>>>>>>> origin/main
                     // Get authenticated user information
                     Authentication authentication =
                             SecurityContextHolder.getContext().getAuthentication();
@@ -182,6 +222,7 @@ import java.util.regex.Pattern;
                         action = AuditAction.API_REQUEST;
                     }
                     // Retrieve exception details handled by ApiExceptionHandler
+<<<<<<< HEAD
                     RequestErrorContext.Details handledError = RequestErrorContext.get(request);
                     if (handledError != null) {
                         exceptionType = handledError.errorType();
@@ -189,6 +230,18 @@ import java.util.regex.Pattern;
                         MDC.put("errorLocation", handledError.location());
                     } else if (statusCode >= 400 && exceptionType == null) {
                         exceptionType = MDC.get("errorName");
+=======
+                    String handledErrorType =
+                            (String) request.getAttribute("auditErrorType");
+
+                    String handledErrorMessage =
+                            (String) request.getAttribute("auditErrorMessage");
+
+// Prefer the exception handled by Spring MVC
+                    if (handledErrorType != null) {
+                        exceptionType = handledErrorType;
+                        exceptionMessage = handledErrorMessage;
+>>>>>>> origin/main
                     }
                     // Create audit record
                     AuditLog auditLog = new AuditLog();
@@ -213,6 +266,7 @@ import java.util.regex.Pattern;
                         );
     
                         auditLog.setErrorType(exceptionType);
+<<<<<<< HEAD
                     auditLog.setErrorLocation(MDC.get("errorLocation"));
                         auditLog.setErrorMessage(exceptionMessage);
     
@@ -222,6 +276,11 @@ import java.util.regex.Pattern;
                                 ? "HTTP_" + statusCode : exceptionType);
                         auditLog.setErrorLocation(MDC.get("errorLocation"));
                         auditLog.setErrorMessage(exceptionMessage);
+=======
+                        auditLog.setErrorMessage(exceptionMessage);
+    
+                    } else if (statusCode >= 400) {
+>>>>>>> origin/main
     
                         auditLog.setMessage(
                                 "Request completed with an error status."
@@ -239,22 +298,40 @@ import java.util.regex.Pattern;
     
                     // Log request completion
                     logger.info(
+<<<<<<< HEAD
                             "Request completed method={} endpoint={} status={} durationMs={} errorName={} errorLocation={}",
+=======
+                            "Request completed | User: {} | Role: {} | " +
+                                    "Method: {} | Endpoint: {} | Status: {} | " +
+                                    "Response Time: {} ms ({} seconds)",
+                            username,
+                            userRole,
+>>>>>>> origin/main
                             request.getMethod(),
                             request.getRequestURI(),
                             statusCode,
                             responseTimeMs,
+<<<<<<< HEAD
                             exceptionType == null ? "none" : exceptionType,
                             MDC.get("errorLocation") == null ? "none" : MDC.get("errorLocation")
+=======
+                            String.format("%.3f", responseTimeSeconds)
+>>>>>>> origin/main
                     );
     
                 } catch (RuntimeException loggingException) {
     
                     // Logging failures must not prevent MDC cleanup
                     logger.error(
+<<<<<<< HEAD
                             "Failed to create request audit record. Trace ID: {} ErrorName: {}",
                             traceId,
                             loggingException.getClass().getSimpleName()
+=======
+                            "Failed to create request audit record. Trace ID: {}",
+                            traceId,
+                            loggingException
+>>>>>>> origin/main
                     );
     
                 } finally {
@@ -271,6 +348,7 @@ import java.util.regex.Pattern;
                     } else {
                         MDC.put("spanId", previousSpanId);
                     }
+<<<<<<< HEAD
                     if (previousErrorName == null) {
                         MDC.remove("errorName");
                     } else {
@@ -281,6 +359,8 @@ import java.util.regex.Pattern;
                     } else {
                         MDC.put("errorLocation", previousErrorLocation);
                     }
+=======
+>>>>>>> origin/main
                 }
             }
         }

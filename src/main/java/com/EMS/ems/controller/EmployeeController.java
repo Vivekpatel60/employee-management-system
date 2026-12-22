@@ -16,10 +16,14 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
+<<<<<<< HEAD
 import java.time.format.DateTimeParseException;
 import java.util.Locale;
 import java.util.List;
 import java.util.Map;
+=======
+import java.util.List;
+>>>>>>> origin/main
 
 @RestController
 @RequestMapping("/api/employees")
@@ -62,6 +66,7 @@ public class EmployeeController {
     // Get all employees + advanced search
     @GetMapping
     public ResponseEntity<ApiResponse<List<EmployeeResponse>>> getAllEmployees(
+<<<<<<< HEAD
             @RequestParam Map<String, String> query
     ) {
         // Query parameter names are matched without regard to case. This also
@@ -89,6 +94,22 @@ public class EmployeeController {
                         "Unsupported role filter.");
             }
         }
+=======
+            @RequestParam(required = false) Long id,
+            @RequestParam(required = false) String username,
+            @RequestParam(required = false) String firstName,
+            @RequestParam(required = false) String lastName,
+            @RequestParam(required = false) String email,
+            @RequestParam(required = false) String phone,
+            @RequestParam(required = false) Role role,
+            @RequestParam(required = false) Boolean enabled,
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) LocalDate dateOfBirth,
+            @RequestParam(required = false) Integer birthYear,
+            @RequestParam(required = false) LocalDate dobFrom,
+            @RequestParam(required = false) LocalDate dobTo
+    ) {
+>>>>>>> origin/main
 
         List<EmployeeResponse> employees =
                 employeeService.searchEmployees(
@@ -98,7 +119,11 @@ public class EmployeeController {
                         lastName,
                         email,
                         phone,
+<<<<<<< HEAD
                         parsedRole,
+=======
+                        role,
+>>>>>>> origin/main
                         enabled,
                         keyword,
                         dateOfBirth,
@@ -116,6 +141,7 @@ public class EmployeeController {
         );
     }
 
+<<<<<<< HEAD
     private static String value(Map<String, String> query, String name) {
         return query.entrySet().stream()
                 .filter(entry -> entry.getKey().equalsIgnoreCase(name))
@@ -145,6 +171,8 @@ public class EmployeeController {
         throw new IllegalArgumentException("Expected true or false");
     }
 
+=======
+>>>>>>> origin/main
     // Get employee by ID
     @GetMapping("/{id}")
     public ResponseEntity<ApiResponse<EmployeeResponse>> getEmployee(

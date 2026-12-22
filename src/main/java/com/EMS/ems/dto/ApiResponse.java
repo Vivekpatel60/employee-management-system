@@ -5,6 +5,7 @@ import org.slf4j.MDC;
 /**
  * Consistent envelope returned by every REST API endpoint.
  */
+<<<<<<< HEAD
 public record ApiResponse<T>(boolean success, int status, String message, T data,
                              String traceId, String spanId, String errorName) {
 
@@ -35,5 +36,19 @@ public record ApiResponse<T>(boolean success, int status, String message, T data
             case 429 -> "RATE_LIMITED";
             default -> status >= 500 ? "SERVER_ERROR" : "REQUEST_ERROR";
         };
+=======
+public record ApiResponse<T>(boolean success, int status, String message, T data, String traceId) {
+
+    public static <T> ApiResponse<T> success(int status, String message, T data) {
+        return new ApiResponse<>(true, status, message, data, MDC.get("traceId"));
+    }
+
+    public static ApiResponse<Void> error(int status, String message) {
+        return new ApiResponse<>(false, status, message, null, MDC.get("traceId"));
+    }
+
+    public static <T> ApiResponse<T> error(int status, String message, T data) {
+        return new ApiResponse<>(false, status, message, data, MDC.get("traceId"));
+>>>>>>> origin/main
     }
 }

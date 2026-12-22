@@ -5,7 +5,10 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+<<<<<<< HEAD
 import org.springframework.data.domain.Pageable;
+=======
+>>>>>>> origin/main
 
 @Repository
 public interface AuditLogRepository extends JpaRepository<AuditLog, Long> {
@@ -24,7 +27,10 @@ public interface AuditLogRepository extends JpaRepository<AuditLog, Long> {
 
     // Find all records for a particular HTTP status
     List<AuditLog> findByStatusCode(Integer statusCode);
+<<<<<<< HEAD
 
     List<AuditLog> findByStatusCodeGreaterThanEqualOrderByCreatedAtDesc(
             Integer statusCode, Pageable pageable);
+=======
+>>>>>>> origin/main
 }
