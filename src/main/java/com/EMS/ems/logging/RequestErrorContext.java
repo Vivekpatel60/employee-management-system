@@ -9,13 +9,8 @@ public final class RequestErrorContext {
 
     private RequestErrorContext() {}
 
-<<<<<<< HEAD
     public static void set(HttpServletRequest request, String errorType, String message, String location) {
         request.setAttribute(ATTRIBUTE, new Details(errorType, message, location));
-=======
-    public static void set(HttpServletRequest request, String errorType, String message) {
-        request.setAttribute(ATTRIBUTE, new Details(errorType, message));
->>>>>>> origin/main
     }
 
     public static Details get(HttpServletRequest request) {
@@ -23,9 +18,5 @@ public final class RequestErrorContext {
         return value instanceof Details details ? details : null;
     }
 
-<<<<<<< HEAD
     public record Details(String errorType, String message, String location) {}
-=======
-    public record Details(String errorType, String message) {}
->>>>>>> origin/main
 }

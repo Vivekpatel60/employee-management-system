@@ -1,21 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<<<<<<< HEAD
 <configuration>
-=======
-<configuration debug="true">
-    <statusListener class="ch.qos.logback.core.status.OnConsoleStatusListener"/>
->>>>>>> origin/main
     <springProperty scope="context"
                     name="LOG_PATH"
                     source="logging.file.path"
                     defaultValue="logs"/>
 
     <property name="LOG_PATTERN"
-<<<<<<< HEAD
               value="%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [traceId=%X{traceId:-N/A}] [spanId=%X{spanId:-N/A}] [errorName=%X{errorName:-none}] [errorLocation=%X{errorLocation:-none}] [%thread] %logger{36} - %msg%n"/>
-=======
-              value="%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [traceId=%X{traceId:-N/A}] [spanId=%X{spanId:-N/A}] [%thread] %logger{36} - %msg%n"/>
->>>>>>> origin/main
 
     <!-- Console logging -->
     <appender name="CONSOLE"

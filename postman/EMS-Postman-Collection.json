@@ -44,7 +44,9 @@
                   "  pm.expect(pm.response.code).to.eql(201);",
                   "  pm.expect(body.success).to.eql(true);",
                   "  pm.expect(body.status).to.eql(201);",
-                  "  pm.expect(body.data.username).to.eql(pm.collectionVariables.get('superuserUsername'));",
+                  "  pm.expect(body.data).to.eql(null);",
+                  "  pm.expect(body.traceId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(body.spanId).to.be.a('string').and.not.empty;",
                   "});"
                 ]
               }
@@ -129,6 +131,46 @@
                   "});",
                   "if (body.success && body.data && body.data.id) {",
                   "  pm.collectionVariables.set('createdEmployeeId', body.data.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "View Recent Audit Logs (Admin or Superuser)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{jwt}}", "type": "string" }]
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/superuser/audit-logs?limit=50",
+            "description": "Requires an ADMIN or SUPERUSER JWT. Audit records can contain usernames, roles, IP addresses, and user-agent strings; keep this request and its response private. The limit is capped at 200."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('Audit logs use the standard response and are available to privileged users', function () {",
+                  "  pm.expect(pm.response.code).to.eql(200);",
+                  "  pm.expect(body.success).to.eql(true);",
+                  "  pm.expect(body.status).to.eql(200);",
+                  "  pm.expect(body.data).to.be.an('array');",
+                  "  pm.expect(body.traceId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(body.spanId).to.be.a('string').and.not.empty;",
+                  "});",
+                  "if (body.data && body.data.length > 0) {",
+                  "  pm.test('Audit records include correlation and request details', function () {",
+                  "    pm.expect(body.data[0].traceId).to.be.a('string').and.not.empty;",
+                  "    pm.expect(body.data[0].spanId).to.be.a('string').and.not.empty;",
+                  "    pm.expect(body.data[0]).to.have.property('endpoint');",
+                  "    pm.expect(body.data[0]).to.have.property('username');",
+                  "  });",
                   "}"
                 ]
               }

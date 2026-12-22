@@ -53,12 +53,9 @@ public class AuditLog {
     @Column(name = "error_type", length = 255)
     private String errorType;
 
-<<<<<<< HEAD
     @Column(name = "error_location", length = 500)
     private String errorLocation;
 
-=======
->>>>>>> origin/main
     @Column(name = "error_message", columnDefinition = "TEXT")
     private String errorMessage;
 
@@ -105,37 +102,14 @@ public class AuditLog {
         this.action = action;
     }
 
-    public String getUsername() {
-        return username;
-    }
-
-    public void setUsername(String username) {
-        this.username = username;
-    }
-
-    public String getUserRole() {
-        return userRole;
-    }
-
-    public void setUserRole(String userRole) {
-        this.userRole = userRole;
-    }
-
-    public String getIpAddress() {
-        return ipAddress;
-    }
-
-    public void setIpAddress(String ipAddress) {
-        this.ipAddress = ipAddress;
-    }
-
-    public String getDeviceInfo() {
-        return deviceInfo;
-    }
-
-    public void setDeviceInfo(String deviceInfo) {
-        this.deviceInfo = deviceInfo;
-    }
+    public String getUsername() { return username; }
+    public void setUsername(String username) { this.username = username; }
+    public String getUserRole() { return userRole; }
+    public void setUserRole(String userRole) { this.userRole = userRole; }
+    public String getIpAddress() { return ipAddress; }
+    public void setIpAddress(String ipAddress) { this.ipAddress = ipAddress; }
+    public String getDeviceInfo() { return deviceInfo; }
+    public void setDeviceInfo(String deviceInfo) { this.deviceInfo = deviceInfo; }
 
     public String getHttpMethod() {
         return httpMethod;
@@ -185,7 +159,6 @@ public class AuditLog {
         this.errorType = errorType;
     }
 
-<<<<<<< HEAD
     public String getErrorLocation() {
         return errorLocation;
     }
@@ -194,8 +167,6 @@ public class AuditLog {
         this.errorLocation = errorLocation;
     }
 
-=======
->>>>>>> origin/main
     public String getErrorMessage() {
         return errorMessage;
     }

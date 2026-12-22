@@ -81,21 +81,9 @@ Install the following before running the application:
 
 The application uses PostgreSQL.
 
-<<<<<<< HEAD
 Before starting the application or database containers, copy `.env.example` to `.env` and replace `EMS_DB_PASSWORD` and `EMS_JWT_SECRET` with private values. The application loads `.env` from the project root; operating-system environment variables override it. Generate a fresh JWT secret with `openssl rand -base64 32`. Do not commit real credentials or share them in logs or screenshots. PostgreSQL is the application database and starts with `docker compose up -d postgres-db`. MySQL and phpMyAdmin remain optional and can be started with `docker compose --profile mysql up -d mysql-db phpmyadmin` after setting their variables in `.env`.
 
 The PostgreSQL Compose service creates `ems_database` and listens on port `5436`, matching the application defaults. For an external PostgreSQL server, adjust `EMS_DB_URL`, `EMS_DB_USERNAME`, and `EMS_DB_PASSWORD` in `.env`.
-=======
-Before starting the application or database containers, copy `.env.example` to `.env` and set the existing PostgreSQL password and a private JWT signing secret. The PostgreSQL URL, port, database, and username defaults preserve the current local setup. `application.properties` and `docker-compose.yml` read secrets from `.env`; `.env` is excluded from Git. Generate a fresh JWT secret with `openssl rand -base64 32`. Do not commit real credentials or share them in logs or screenshots. Start only PostgreSQL with `docker compose up -d postgres-db`; MySQL and phpMyAdmin are optional and can be started with `docker compose --profile mysql up -d` after setting their variables.
-
-Create a PostgreSQL database named:
-
-```sql
-CREATE DATABASE ems_database;
-```
-
-Configure your local PostgreSQL connection and credentials in `.env` (copied from `.env.example`), not in `application.properties`.
->>>>>>> origin/main
 
 Use your own database credentials and a secure JWT signing key. Do not commit passwords, signing keys or other secrets to GitHub.
 
@@ -141,7 +129,6 @@ Run the requests in this order:
 
 The create employee request is `POST http://localhost:8080/api/employees`. Its JSON body requires `username`, `firstName`, `lastName`, `email`, `phone`, and `password`; `role` is optional and defaults to `EMPLOYEE`. Change the sample employee username, email, and phone before repeating the request because they must be unique. Only a superuser can create an `ADMIN`.
 
-<<<<<<< HEAD
 Start PostgreSQL and the application before sending requests. The database connection settings are loaded from `.env` or environment variables.
 
 ## Automated Tests
@@ -153,9 +140,6 @@ Run the automated integration tests with the Maven Wrapper:
 ```
 
 Tests use an in-memory H2 database and do not require PostgreSQL. They cover first-time setup, repeated setup rejection, employee creation and retrieval, password hashing, validation, and unauthenticated access. Login logic is not tested.
-=======
-Start PostgreSQL and the application before sending requests. The database connection settings remain in `application.properties`.
->>>>>>> origin/main
 
 ## Development and Collaboration
 

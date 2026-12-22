@@ -1,6 +1,5 @@
 package com.EMS.ems;
 
-<<<<<<< HEAD
 import com.EMS.ems.entity.Employee;
 import com.EMS.ems.entity.SystemConfiguration;
 import com.EMS.ems.repository.EmployeeRepository;
@@ -98,16 +97,4 @@ class EmployeeManagementSystemApplicationTests {
                 .andExpect(status().isBadRequest());
 
     }
-=======
-import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.SpringBootTest;
-
-@SpringBootTest
-class EmployeeManagementSystemApplicationTests {
-
-	@Test
-	void contextLoads() {
-	}
-
->>>>>>> origin/main
 }

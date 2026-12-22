@@ -20,7 +20,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
-<<<<<<< HEAD
 import org.springframework.http.MediaType;
 import org.springframework.http.HttpStatus;
 import org.slf4j.MDC;
@@ -29,13 +28,10 @@ import com.EMS.ems.logging.RequestErrorContext;
 import tools.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-=======
->>>>>>> origin/main
 
 @Configuration
 public class SecurityConfig {
 
-<<<<<<< HEAD
     private static final Logger logger = LoggerFactory.getLogger(SecurityConfig.class);
 
     private final UserDetailsServiceImpl userDetailsService;
@@ -47,23 +43,11 @@ public class SecurityConfig {
             JwtAuthenticationFilter jwtFilter,
             RequestLoggingFilter requestLoggingFilter,
             ObjectMapper objectMapper
-=======
-    private final UserDetailsServiceImpl userDetailsService;
-    private final JwtAuthenticationFilter jwtFilter;
-    private final RequestLoggingFilter requestLoggingFilter;
-    public SecurityConfig(
-            UserDetailsServiceImpl userDetailsService,
-            JwtAuthenticationFilter jwtFilter,
-            RequestLoggingFilter requestLoggingFilter
->>>>>>> origin/main
     ) {
         this.userDetailsService = userDetailsService;
         this.jwtFilter = jwtFilter;
         this.requestLoggingFilter = requestLoggingFilter;
-<<<<<<< HEAD
         this.objectMapper = objectMapper;
-=======
->>>>>>> origin/main
     }
 
     @Bean
@@ -89,7 +73,6 @@ public class SecurityConfig {
                         )
                 )
 
-<<<<<<< HEAD
                 .exceptionHandling(errors -> errors
                         .authenticationEntryPoint((request, response, exception) ->
                                 writeSecurityError(request, response, HttpStatus.UNAUTHORIZED,
@@ -98,8 +81,6 @@ public class SecurityConfig {
                                 writeSecurityError(request, response, HttpStatus.FORBIDDEN,
                                         "Access is denied.", "AccessDeniedException")))
 
-=======
->>>>>>> origin/main
                 .authorizeHttpRequests(auth -> auth
 
                         .requestMatchers(
@@ -110,6 +91,9 @@ public class SecurityConfig {
 
                         .requestMatchers("/api/auth/**")
                         .authenticated()
+
+                        .requestMatchers("/api/superuser/audit-logs")
+                        .hasAnyRole("SUPERUSER", "ADMIN")
 
                         .requestMatchers("/api/superuser/**")
                         .hasRole("SUPERUSER")
@@ -134,7 +118,6 @@ public class SecurityConfig {
         return http.build();
     }
 
-<<<<<<< HEAD
     private void writeSecurityError(jakarta.servlet.http.HttpServletRequest request,
                                     jakarta.servlet.http.HttpServletResponse response,
                                     HttpStatus status, String message, String errorName)
@@ -151,8 +134,6 @@ public class SecurityConfig {
                 ApiResponse.error(status.value(), message));
     }
 
-=======
->>>>>>> origin/main
     // Browser security: session and form login
     @Bean
     @Order(2)

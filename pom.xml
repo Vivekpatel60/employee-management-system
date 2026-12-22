@@ -29,14 +29,11 @@
 			<artifactId>spring-boot-starter-webmvc</artifactId>
 		</dependency>
 
-<<<<<<< HEAD
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-jackson</artifactId>
 		</dependency>
 
-=======
->>>>>>> origin/main
 		<!-- Spring Data JPA -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
@@ -109,7 +106,6 @@
 			<scope>test</scope>
 		</dependency>
 
-<<<<<<< HEAD
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-webmvc-test</artifactId>
@@ -122,8 +118,6 @@
 			<scope>test</scope>
 		</dependency>
 
-=======
->>>>>>> origin/main
 	</dependencies>
 
 	<build>

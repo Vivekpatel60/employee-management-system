@@ -2,6 +2,7 @@
 package com.EMS.ems.service;
 
 import com.EMS.ems.dto.EmployeeRequest;
+import com.EMS.ems.dto.EmployeeUpdateRequest;
 import com.EMS.ems.dto.EmployeeResponse;
 
 import com.EMS.ems.entity.Employee;
@@ -221,29 +222,29 @@ public class EmployeeServiceImpl implements EmployeeService {
 
             if (normalizedKeyword != null) {
 
-                String pattern = "%" + normalizedKeyword + "%";
+                String pattern = "%" + escapeLike(normalizedKeyword) + "%";
 
                 predicates.add(
                         cb.or(
                                 cb.like(
                                         cb.lower(root.get("username")),
-                                        pattern
+                                        pattern, '\\'
                                 ),
                                 cb.like(
                                         cb.lower(root.get("firstName")),
-                                        pattern
+                                        pattern, '\\'
                                 ),
                                 cb.like(
                                         cb.lower(root.get("lastName")),
-                                        pattern
+                                        pattern, '\\'
                                 ),
                                 cb.like(
                                         cb.lower(root.get("email")),
-                                        pattern
+                                        pattern, '\\'
                                 ),
                                 cb.like(
                                         cb.lower(root.get("phone")),
-                                        pattern
+                                        pattern, '\\'
                                 )
                         )
                 );
@@ -278,7 +279,8 @@ public class EmployeeServiceImpl implements EmployeeService {
             predicates.add(
                     cb.like(
                             cb.lower(root.get(field)),
-                            "%" + normalized + "%"
+                            "%" + escapeLike(normalized) + "%",
+                            '\\'
                     )
             );
         }
@@ -292,6 +294,12 @@ public class EmployeeServiceImpl implements EmployeeService {
         }
 
         return value.trim().toLowerCase(Locale.ROOT);
+    }
+
+    private static String escapeLike(String value) {
+        return value.replace("\\", "\\\\")
+                .replace("%", "\\%")
+                .replace("_", "\\_");
     }
 
     @Override
@@ -321,7 +329,7 @@ public class EmployeeServiceImpl implements EmployeeService {
     @Transactional
     public EmployeeResponse update(
             Long id,
-            EmployeeRequest request,
+            EmployeeUpdateRequest request,
             boolean superuser
     ) {
 
@@ -375,9 +383,9 @@ public class EmployeeServiceImpl implements EmployeeService {
         employee.setPhone(request.phone());
         employee.setDateOfBirth(request.dateOfBirth());
 
-        employee.setPasswordHash(
-                passwordEncoder.encode(request.password())
-        );
+        if (request.password() != null) {
+            employee.setPasswordHash(passwordEncoder.encode(request.password()));
+        }
 
         employee.setRole(role);
 

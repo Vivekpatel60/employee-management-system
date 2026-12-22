@@ -2,6 +2,7 @@
 package com.EMS.ems.service;
 
 import com.EMS.ems.dto.EmployeeRequest;
+import com.EMS.ems.dto.EmployeeUpdateRequest;
 import com.EMS.ems.dto.EmployeeResponse;
 import com.EMS.ems.entity.Role;
 
@@ -39,7 +40,7 @@ public interface EmployeeService {
 
     EmployeeResponse update(
             Long id,
-            EmployeeRequest request,
+            EmployeeUpdateRequest request,
             boolean superuser
     );
 
