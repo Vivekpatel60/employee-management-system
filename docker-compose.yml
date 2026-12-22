@@ -1,0 +1,67 @@
+
+services:
+
+  postgres-db:
+    image: postgres:17
+    container_name: ems-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-ems_database}
+      POSTGRES_USER: ${POSTGRES_USER:-ems_admin}
+      POSTGRES_PASSWORD: ${EMS_DB_PASSWORD:?Set EMS_DB_PASSWORD in .env}
+    ports:
+      - "5436:5432"
+    volumes:
+      - ems_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  mysql-db:
+    profiles: ["mysql"]
+    image: mysql:8.4
+    container_name: ems-mysql
+    restart: always
+
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-ems_database}
+      MYSQL_USER: ${MYSQL_USER:-ems_user}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env}
+
+    ports:
+      - "3308:3306"
+
+    volumes:
+      - ems_mysql_data:/var/lib/mysql
+
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -p\"$${MYSQL_ROOT_PASSWORD}\" --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  phpmyadmin:
+    profiles: ["mysql"]
+    image: phpmyadmin:latest
+    container_name: ems-phpmyadmin
+    restart: always
+
+    environment:
+      PMA_HOST: mysql-db
+      PMA_PORT: 3306
+
+    ports:
+      - "8081:80"
+
+    depends_on:
+      mysql-db:
+        condition: service_healthy
+
+volumes:
+  ems_postgres_data:
+  ems_mysql_data:

@@ -1,0 +1,23 @@
+
+package com.EMS.ems.logging;
+
+public enum AuditAction {
+
+    LOGIN,
+    LOGOUT,
+
+    EMPLOYEE_CREATED,
+    EMPLOYEE_UPDATED,
+    EMPLOYEE_DELETED,
+    EMPLOYEE_VIEWED,
+
+    SUPERUSER_SETUP,
+
+    ACCESS_GRANTED,
+    ACCESS_DENIED,
+
+    API_REQUEST,
+    API_ERROR,
+
+    PASSWORD_CHANGED
+}

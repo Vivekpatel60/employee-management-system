@@ -1,0 +1,141 @@
+{
+  "info": {
+    "_postman_id": "83b0e61a-816f-4a7f-9e0d-8e5d93480101",
+    "name": "Employee Management System - Postman Workflow",
+    "description": "API-only workflow: create the initial superuser, log in to receive a JWT, then create an employee. Start PostgreSQL and the Spring Boot app before sending requests.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" },
+    { "key": "superuserUsername", "value": "ems_superuser" },
+    { "key": "superuserPassword", "value": "" },
+    { "key": "jwt", "value": "" },
+    { "key": "employeeUsername", "value": "employee001" },
+    { "key": "employeePassword", "value": "ChangeEmployee123!" },
+    { "key": "employeeEmail", "value": "employee001@example.com" },
+    { "key": "employeePhone", "value": "9876543210" },
+    { "key": "createdEmployeeId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1. Initial Setup",
+      "item": [
+        {
+          "name": "Create Initial Superuser (run once)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{superuserUsername}}\",\n  \"password\": \"{{superuserPassword}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/setup/superuser",
+            "description": "Run once on a new database. Set superuserPassword in the collection variables first. The setup endpoint is intentionally one-time."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('Superuser setup returns the standard response', function () {",
+                  "  pm.expect(pm.response.code).to.eql(201);",
+                  "  pm.expect(body.success).to.eql(true);",
+                  "  pm.expect(body.status).to.eql(201);",
+                  "  pm.expect(body.data.username).to.eql(pm.collectionVariables.get('superuserUsername'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. Authentication",
+      "item": [
+        {
+          "name": "Login as Superuser (saves JWT)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{superuserUsername}}\",\n  \"password\": \"{{superuserPassword}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/auth/login",
+            "description": "Run after initial setup, or whenever the saved JWT expires. The test script saves data.token as the jwt collection variable."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('Login returns the standard response and a JWT', function () {",
+                  "  pm.expect(pm.response.code).to.eql(200);",
+                  "  pm.expect(body.success).to.eql(true);",
+                  "  pm.expect(body.status).to.eql(200);",
+                  "  pm.expect(body.data.token).to.be.a('string').and.not.empty;",
+                  "});",
+                  "if (body.success && body.data && body.data.token) {",
+                  "  pm.collectionVariables.set('jwt', body.data.token);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3. Employees",
+      "item": [
+        {
+          "name": "Create Employee",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{jwt}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{employeeUsername}}\",\n  \"firstName\": \"Alex\",\n  \"lastName\": \"Employee\",\n  \"email\": \"{{employeeEmail}}\",\n  \"phone\": \"{{employeePhone}}\",\n  \"password\": \"{{employeePassword}}\",\n  \"role\": \"EMPLOYEE\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/employees",
+            "description": "Requires the JWT saved by the login request. Change employeeUsername, employeeEmail, and employeePhone to unused values before repeating this request. Allowed roles: EMPLOYEE or ADMIN; only SUPERUSER can assign ADMIN."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('Employee creation returns the standard response', function () {",
+                  "  pm.expect(pm.response.code).to.eql(201);",
+                  "  pm.expect(body.success).to.eql(true);",
+                  "  pm.expect(body.status).to.eql(201);",
+                  "  pm.expect(body.data.username).to.eql(pm.collectionVariables.get('employeeUsername'));",
+                  "  pm.expect(body.data.role).to.eql('EMPLOYEE');",
+                  "  pm.expect(body.data).not.to.have.property('password');",
+                  "});",
+                  "if (body.success && body.data && body.data.id) {",
+                  "  pm.collectionVariables.set('createdEmployeeId', body.data.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
