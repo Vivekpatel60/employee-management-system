@@ -3,6 +3,7 @@ package com.EMS.ems.service;
 
 import com.EMS.ems.dto.EmployeeRequest;
 import com.EMS.ems.dto.EmployeeUpdateRequest;
+import com.EMS.ems.dto.EmployeePatchRequest;
 import com.EMS.ems.dto.EmployeeResponse;
 
 import com.EMS.ems.entity.Employee;
@@ -15,6 +16,8 @@ import com.EMS.ems.exception.EmployeeNotFoundException;
 import com.EMS.ems.repository.EmployeeRepository;
 
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -102,18 +105,17 @@ public class EmployeeServiceImpl implements EmployeeService {
     }
 
     @Override
-    public List<EmployeeResponse> getAllEmployees() {
+    @Transactional(readOnly = true)
+    public Page<EmployeeResponse> getAllEmployees(Pageable pageable) {
 
-        return employeeRepository.findAll()
-                .stream()
-                .map(EmployeeResponse::from)
-                .toList();
+        return employeeRepository.findAll(pageable).map(EmployeeResponse::from);
     }
 
     // ADVANCED EMPLOYEE SEARCH
 
     @Override
-    public List<EmployeeResponse> searchEmployees(
+    @Transactional(readOnly = true)
+    public Page<EmployeeResponse> searchEmployees(
             Long id,
             String username,
             String firstName,
@@ -126,7 +128,8 @@ public class EmployeeServiceImpl implements EmployeeService {
             LocalDate dateOfBirth,
             Integer birthYear,
             LocalDate dobFrom,
-            LocalDate dobTo
+            LocalDate dobTo,
+            Pageable pageable
     ) {
 
         // Validate DOB range.
@@ -257,10 +260,8 @@ public class EmployeeServiceImpl implements EmployeeService {
             );
         };
 
-        return employeeRepository.findAll(specification)
-                .stream()
-                .map(EmployeeResponse::from)
-                .toList();
+        return employeeRepository.findAll(specification, pageable)
+                .map(EmployeeResponse::from);
     }
 
     // Adds a partial text search condition.
@@ -303,6 +304,7 @@ public class EmployeeServiceImpl implements EmployeeService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public EmployeeResponse getEmployee(Long id) {
 
         Employee employee = employeeRepository.findById(id)
@@ -314,6 +316,7 @@ public class EmployeeServiceImpl implements EmployeeService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public EmployeeResponse getByUsername(String username) {
 
         Employee employee = employeeRepository
@@ -392,6 +395,88 @@ public class EmployeeServiceImpl implements EmployeeService {
         return EmployeeResponse.from(
                 employeeRepository.save(employee)
         );
+    }
+
+    @Override
+    @Transactional
+    public EmployeeResponse patch(
+            Long id,
+            EmployeePatchRequest request,
+            boolean superuser
+    ) {
+        Employee employee = employeeRepository.findById(id)
+                .orElseThrow(() -> new EmployeeNotFoundException("Employee not found"));
+
+        if (request.username() != null) {
+            String username = request.username().trim();
+            requireNonBlank(username, "Username cannot be blank.");
+            employeeRepository.findByUsernameIgnoreCase(username).ifPresent(existing -> {
+                if (!existing.getId().equals(id)) {
+                    throw new DuplicateEmployeeDataException("Username already exists");
+                }
+            });
+            employee.setUsername(username);
+        }
+
+        if (request.email() != null) {
+            String email = request.email().trim();
+            requireNonBlank(email, "Email cannot be blank.");
+            employeeRepository.findByEmailIgnoreCase(email).ifPresent(existing -> {
+                if (!existing.getId().equals(id)) {
+                    throw new DuplicateEmployeeDataException("Email already exists");
+                }
+            });
+            employee.setEmail(email);
+        }
+
+        if (request.phone() != null) {
+            String phone = request.phone().trim();
+            requireNonBlank(phone, "Phone cannot be blank.");
+            if (!phone.equals(employee.getPhone()) && employeeRepository.existsByPhone(phone)) {
+                throw new DuplicateEmployeeDataException("Phone number already exists");
+            }
+            employee.setPhone(phone);
+        }
+
+        if (request.firstName() != null) {
+            String firstName = request.firstName().trim();
+            requireNonBlank(firstName, "First name cannot be blank.");
+            employee.setFirstName(firstName);
+        }
+        if (request.lastName() != null) {
+            String lastName = request.lastName().trim();
+            requireNonBlank(lastName, "Last name cannot be blank.");
+            employee.setLastName(lastName);
+        }
+        // A missing/null property means unchanged; clearing DOB is not supported here.
+        if (request.dateOfBirth() != null) {
+            employee.setDateOfBirth(request.dateOfBirth());
+        }
+        if (request.password() != null) {
+            employee.setPasswordHash(passwordEncoder.encode(request.password()));
+        }
+        if (request.enabled() != null) {
+            employee.setEnabled(request.enabled());
+        }
+        if (request.role() != null) {
+            if (request.role() == Role.SUPERUSER) {
+                throw new BusinessRuleViolationException(
+                        "Superuser role cannot be assigned here");
+            }
+            if (request.role() == Role.ADMIN && !superuser) {
+                throw new BusinessRuleViolationException(
+                        "Only superuser can assign administrator role");
+            }
+            employee.setRole(request.role());
+        }
+
+        return EmployeeResponse.from(employeeRepository.save(employee));
+    }
+
+    private static void requireNonBlank(String value, String message) {
+        if (value.isBlank()) {
+            throw new BusinessRuleViolationException(message);
+        }
     }
 
     @Override

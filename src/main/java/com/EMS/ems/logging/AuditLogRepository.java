@@ -6,6 +6,7 @@ import org.springframework.stereotype.Repository;
 
 import java.util.List;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Page;
 
 @Repository
 public interface AuditLogRepository extends JpaRepository<AuditLog, Long> {
@@ -16,6 +17,6 @@ public interface AuditLogRepository extends JpaRepository<AuditLog, Long> {
     List<AuditLog> findByEndpoint(String endpoint);
     List<AuditLog> findByStatusCode(Integer statusCode);
 
-    List<AuditLog> findByStatusCodeGreaterThanEqualOrderByCreatedAtDesc(
+    Page<AuditLog> findByStatusCodeGreaterThanEqualOrderByCreatedAtDesc(
             Integer statusCode, Pageable pageable);
 }

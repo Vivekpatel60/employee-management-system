@@ -8,6 +8,7 @@ import com.EMS.ems.repository.EmployeeRepository;
 
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -28,6 +29,7 @@ public class AuthService {
         this.jwtService = jwtService;
     }
 
+    @Transactional(readOnly = true)
     public LoginResponse login(LoginRequest request) {
 
         Employee employee = employeeRepository

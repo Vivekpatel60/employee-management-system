@@ -16,10 +16,15 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
 import org.slf4j.MDC;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import com.EMS.ems.logging.RequestErrorContext;
 
 @RestController
 @RequestMapping("/api/auth")
 public class AuthController {
+
+    private static final Logger logger = LoggerFactory.getLogger(AuthController.class);
 
     private final AuthService authService;
 
@@ -40,7 +45,9 @@ public class AuthController {
 
         } catch (IllegalArgumentException ex) {
             MDC.put("errorName", ex.getClass().getSimpleName());
-            MDC.put("errorLocation", "AuthController.login");
+            MDC.put("errorLocation", RequestErrorContext.applicationLocation(
+                    ex, "AuthController.login"));
+            logger.warn("Login rejected: username or password was invalid");
             return ResponseEntity
                     .status(HttpStatus.UNAUTHORIZED)
                     .body(ApiResponse.error(HttpStatus.UNAUTHORIZED.value(),

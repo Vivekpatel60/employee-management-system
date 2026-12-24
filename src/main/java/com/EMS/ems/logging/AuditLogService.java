@@ -7,10 +7,12 @@ import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.annotation.Propagation;
 
 import org.springframework.data.domain.PageRequest;
 import com.EMS.ems.dto.ErrorAuditResponse;
 import com.EMS.ems.dto.AuditLogResponse;
+import org.springframework.data.domain.Page;
 import java.util.List;
 import org.springframework.data.domain.Sort;
 
@@ -27,6 +29,7 @@ public class AuditLogService {
     }
 
     // Save a new audit record
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void saveAuditLog(AuditLog auditLog) {
 
         try {
@@ -90,23 +93,18 @@ public class AuditLogService {
     }
 
     @Transactional(readOnly = true)
-    public List<ErrorAuditResponse> getRecentErrors(int requestedLimit) {
-        int limit = Math.clamp(requestedLimit, 1, 200);
+    public Page<ErrorAuditResponse> getRecentErrors(int page, int size) {
         return auditLogRepository
                 .findByStatusCodeGreaterThanEqualOrderByCreatedAtDesc(
-                        400, PageRequest.of(0, limit))
-                .stream()
-                .map(ErrorAuditResponse::from)
-                .toList();
+                        400, PageRequest.of(page, size,
+                                Sort.by(Sort.Direction.DESC, "createdAt")))
+                .map(ErrorAuditResponse::from);
     }
 
     @Transactional(readOnly = true)
-    public List<AuditLogResponse> getRecentAuditLogs(int requestedLimit) {
-        int limit = Math.clamp(requestedLimit, 1, 200);
-        return auditLogRepository.findAll(PageRequest.of(0, limit,
+    public Page<AuditLogResponse> getRecentAuditLogs(int page, int size) {
+        return auditLogRepository.findAll(PageRequest.of(page, size,
                         Sort.by(Sort.Direction.DESC, "createdAt")))
-                .stream()
-                .map(AuditLogResponse::from)
-                .toList();
+                .map(AuditLogResponse::from);
     }
 }

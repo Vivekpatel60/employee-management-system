@@ -18,5 +18,14 @@ public final class RequestErrorContext {
         return value instanceof Details details ? details : null;
     }
 
+    public static String applicationLocation(Throwable error, String fallback) {
+        return java.util.Arrays.stream(error.getStackTrace())
+                .filter(frame -> frame.getClassName().startsWith("com.EMS.ems."))
+                .findFirst()
+                .map(frame -> frame.getClassName() + "." + frame.getMethodName()
+                        + ":" + frame.getLineNumber())
+                .orElse(fallback);
+    }
+
     public record Details(String errorType, String message, String location) {}
 }

@@ -4,7 +4,9 @@ package com.EMS.ems.controller;
 import com.EMS.ems.dto.ApiResponse;
 import com.EMS.ems.dto.EmployeeRequest;
 import com.EMS.ems.dto.EmployeeUpdateRequest;
+import com.EMS.ems.dto.EmployeePatchRequest;
 import com.EMS.ems.dto.EmployeeResponse;
+import com.EMS.ems.dto.PagedResponse;
 import com.EMS.ems.entity.Role;
 import com.EMS.ems.service.EmployeeService;
 
@@ -21,10 +23,17 @@ import java.time.format.DateTimeParseException;
 import java.util.Locale;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 
 @RestController
 @RequestMapping("/api/employees")
 public class EmployeeController {
+
+    private static final Set<String> SORT_FIELDS = Set.of(
+            "id", "username", "firstName", "lastName", "email", "phone",
+            "role", "enabled", "dateOfBirth", "createdAt", "updatedAt");
 
     private final EmployeeService employeeService;
 
@@ -62,7 +71,7 @@ public class EmployeeController {
 
     // Get all employees + advanced search
     @GetMapping
-    public ResponseEntity<ApiResponse<List<EmployeeResponse>>> getAllEmployees(
+    public ResponseEntity<ApiResponse<PagedResponse<EmployeeResponse>>> getAllEmployees(
             @RequestParam Map<String, String> query
     ) {
         // Query parameter names are matched without regard to case. This also
@@ -81,6 +90,31 @@ public class EmployeeController {
         LocalDate dobFrom = parse(query, "dobfrom", LocalDate::parse);
         LocalDate dobTo = parse(query, "dobto", LocalDate::parse);
 
+        Integer requestedPage = parse(query, "page", Integer::valueOf);
+        Integer requestedSize = parse(query, "size", Integer::valueOf);
+        int page = requestedPage == null ? 0 : requestedPage;
+        int size = requestedSize == null ? 20 : requestedSize;
+        String sortBy = value(query, "sortby");
+        if (sortBy == null || sortBy.isBlank()) sortBy = "id";
+        if (!SORT_FIELDS.contains(sortBy)) {
+            throw new com.EMS.ems.exception.BusinessRuleViolationException(
+                    "Unsupported sort field.");
+        }
+        String directionValue = value(query, "sortdirection");
+        if (directionValue == null || directionValue.isBlank()) directionValue = "asc";
+        Sort.Direction direction;
+        try {
+            direction = Sort.Direction.fromString(directionValue.trim());
+        } catch (IllegalArgumentException exception) {
+            throw new com.EMS.ems.exception.BusinessRuleViolationException(
+                    "Sort direction must be 'asc' or 'desc'.");
+        }
+        if (page < 0 || size < 1 || size > 100) {
+            throw new com.EMS.ems.exception.BusinessRuleViolationException(
+                    "Page must be zero or greater and size must be between 1 and 100.");
+        }
+        var pageable = PageRequest.of(page, size, Sort.by(direction, sortBy));
+
         Role parsedRole = null;
         if (role != null && !role.isBlank()) {
             try {
@@ -91,7 +125,7 @@ public class EmployeeController {
             }
         }
 
-        List<EmployeeResponse> employees =
+        var employees =
                 employeeService.searchEmployees(
                         id,
                         username,
@@ -105,14 +139,15 @@ public class EmployeeController {
                         dateOfBirth,
                         birthYear,
                         dobFrom,
-                        dobTo
+                        dobTo,
+                        pageable
                 );
 
         return ResponseEntity.ok(
                 ApiResponse.success(
                         HttpStatus.OK.value(),
                         "Employees fetched successfully",
-                        employees
+                        PagedResponse.from(employees)
                 )
         );
     }
@@ -191,6 +226,29 @@ public class EmployeeController {
     ) {
 
         EmployeeResponse updated = employeeService.update(
+                id,
+                request,
+                isSuperuser(authentication)
+        );
+
+        return ResponseEntity.ok(
+                ApiResponse.success(
+                        HttpStatus.OK.value(),
+                        "Employee updated successfully",
+                        updated
+                )
+        );
+    }
+
+    // Partially update only the supplied employee fields
+    @PatchMapping("/{id}")
+    public ResponseEntity<ApiResponse<EmployeeResponse>> patchEmployee(
+            @PathVariable Long id,
+            @Valid @RequestBody EmployeePatchRequest request,
+            Authentication authentication
+    ) {
+
+        EmployeeResponse updated = employeeService.patch(
                 id,
                 request,
                 isSuperuser(authentication)

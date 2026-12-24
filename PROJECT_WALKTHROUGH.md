@@ -1,0 +1,163 @@
+# Employee Management System: Project Walkthrough
+
+This document maps the repository as it exists, explains the runtime paths, and gives a file-by-file reading guide. “Line guide” groups related lines or declarations; it explains what each block does without repeating Java/HTML syntax that is self-explanatory. Generated `.class` files cannot meaningfully be read as source, so their role is identified in the inventory section.
+
+## 1. What the project is
+
+This is a Java 21 / Spring Boot application with two interfaces over one employee database:
+
+* A REST API under `/api/**`, secured with bearer JWTs and stateless requests.
+* Browser pages rendered with Thymeleaf, secured with Spring Security sessions and form login.
+
+The main domain is `Employee`. Roles are `SUPERUSER`, `ADMIN`, and `EMPLOYEE`. The first superuser is created through a one-time setup flow. Employee passwords are BCrypt hashes. JPA repositories persist employees, a singleton setup flag, and request audit records. PostgreSQL is the normal runtime database; tests use H2.
+
+## 2. Full application workflow
+
+### Startup and first setup
+
+1. `EmployeeManagementSystemApplication.main` sets the JVM default time zone to UTC, then starts Spring Boot.
+2. Spring reads `application.properties`, imports a root `.env` file when present, and resolves database/JWT settings. Process environment variables take precedence over imported values.
+3. JPA maps `Employee`, `SystemConfiguration`, and `AuditLog` to tables. Hibernate is configured with `ddl-auto=update`.
+4. `SystemConfigurationInitializer` checks for configuration row `id=1`; when absent it creates it with `setupCompleted=false`.
+5. Browser requests to `/` and `/login` redirect to `/setup` until setup is complete. The setup form validates username/password/confirmation and calls `SetupService.createSuperuser`.
+6. Setup obtains a pessimistic write lock on configuration row 1, rejects a completed setup or an existing superuser, BCrypt-hashes the password, saves the `SUPERUSER`, and marks configuration complete in the same transaction. This makes concurrent first-time setup attempts serialize.
+
+### Browser login
+
+1. The user submits the Thymeleaf form to `POST /login` with username/password.
+2. Spring Security's form-login provider calls `UserDetailsServiceImpl`, which loads the employee case-insensitively and returns username, stored password hash, role, and enabled state.
+3. Spring's configured BCrypt `PasswordEncoder` checks the password.
+4. On success the session is established; the success handler redirects `SUPERUSER` to `/superuser/dashboard` and all other roles to `/employee/dashboard`.
+5. The browser security chain restricts `/superuser/**` to `SUPERUSER`, and `/employee/**` to employees, admins, and superusers. `POST /logout` invalidates the session and deletes `JSESSIONID`.
+
+### API login and authenticated calls
+
+1. `POST /api/auth/login` accepts `LoginRequest`; `AuthService` finds the employee, checks enabled state and BCrypt password, then asks `JwtService` to sign a token containing username as subject and role claim.
+2. The response returns a bearer token, token type, expiry seconds, username, and role authority.
+3. The caller sends `Authorization: Bearer <token>`. `JwtAuthenticationFilter` validates signature/expiry, reloads the current employee, and places a Spring `Authentication` with current authorities into the security context.
+4. The API chain is stateless. It applies URL role rules, then controllers/services execute. Errors are converted to `ApiResponse` by security handlers or `ApiExceptionHandler`.
+5. The request logging filter creates trace/span IDs, adds response headers, times the request, and persists an `AuditLog` in a separate transaction.
+
+### Employee management
+
+* `POST /api/employees`: validates the request, rejects duplicate username/email/phone and forbidden role changes, hashes the password, saves and returns a safe response DTO.
+* `GET /api/employees`: accepts paging, sort and filters. Text fields use case-insensitive substring matching; numeric/role/state/date fields have exact or range semantics. Combined filters are ANDed; keyword matches any of username/name/email/phone.
+* `GET /api/employees/{id}`: fetches one record or returns 404.
+* `GET /api/employees/me`: looks up the authenticated principal's username. All authenticated roles may call it.
+* `PUT /api/employees/{id}`: validates and updates profile fields, optionally replaces the password hash, checks uniqueness and role rules.
+* `PATCH /api/employees/{id}`: updates only supplied non-null fields. It supports username, first/last name, email, phone, password, role, enabled state and DOB; omitted/null properties remain unchanged. Passwords are BCrypt-hashed, uniqueness and role rules are enforced, and an empty object is effectively a no-op. DOB cannot be cleared to null through this endpoint.
+* `DELETE /api/employees/{id}`: checks existence then deletes.
+
+The API security rules permit unauthenticated `POST /api/setup/superuser` and `POST /api/auth/login`; authenticated users may call `/api/auth/**`; audit logs allow `ADMIN` or `SUPERUSER`; other `/api/superuser/**` routes require `SUPERUSER`; `/api/employees/me` permits all three roles; other employee API paths allow `ADMIN` and `SUPERUSER`.
+
+### Auditing and errors
+
+`RequestLoggingFilter` wraps request handling. It accepts a valid W3C `traceparent` trace ID or generates one, always creates a span ID, publishes `X-Trace-Id`, `X-Span-Id`, and `traceparent`, then records user/role, remote IP, capped User-Agent, endpoint, method, status and elapsed time. `ApiExceptionHandler` stores safe error context on the request; the filter combines it with response status. `AuditLogService.saveAuditLog` uses `REQUIRES_NEW` so an audit write is independent of the business transaction and catches failures so logging does not replace the original response. The superuser API exposes recent errors and audit records.
+
+### Running and exercising it
+
+The README describes copying `.env.example` to `.env`, starting PostgreSQL with Docker Compose, then running `./mvnw spring-boot:run` (Windows: `mvnw.cmd`). Import the Postman collection and run initial setup, login, then create employee. Tests use the `test` profile and in-memory H2.
+
+## 3. File-by-file guide
+
+### Root configuration and documentation
+
+* `README.md` — lines 1–18 introduce the app and stack; 20–38 list features and intended tree; 40–58 prerequisites and database/env setup; 60–78 run commands and URL; 80–99 Postman sequence; 101–109 tests; remaining sections cover contribution, roadmap and authors. Some tree/typographic characters display incorrectly in this checkout, and the documented package tree is older than the actual `com/EMS/ems` package.
+* `pom.xml` — lines 1–17 identify Maven model, Spring Boot parent 4.2.0, artifact coordinates and Java/JJWT versions. Lines 19–90 declare MVC/Jackson, JPA, Security, Thymeleaf, validation, PostgreSQL, JJWT and test/H2 dependencies. Lines 92–107 register the Spring Boot Maven plugin. This is the authoritative build/dependency list.
+* `docker-compose.yml` — `postgres-db` uses PostgreSQL 17, env-backed database credentials, host port 5436, a named persistent volume and readiness health check. `mysql-db` and `phpmyadmin` are opt-in under the `mysql` profile; they are not the configured default application DB. Bottom declarations name both volumes.
+* `.env.example` — documents the environment keys for PostgreSQL, JWT and optional MySQL. It contains placeholders, not live configuration. `.env` is local ignored configuration; its values are intentionally not reproduced here.
+* `.gitignore` — ignores Maven/build output, IDE metadata, local environment secrets, logs and database dumps, with exceptions for nested source build folders.
+* `.gitattributes` — Git text/line-ending normalization settings.
+* `.mvn/wrapper/maven-wrapper.properties` — Maven Wrapper distribution metadata; used by `mvnw`/`mvnw.cmd` to provision/run Maven.
+* `mvnw` — Unix shell wrapper bootstrap and launcher; `mvnw.cmd` — equivalent Windows batch wrapper. These are Maven infrastructure scripts, not application behavior.
+* `postman/EMS-Postman-Collection.json` — collection metadata and variables, then three request groups: initial superuser setup, login (test script saves JWT), employee creation (test script saves employee ID), plus privileged audit-log retrieval. Request scripts assert response shapes and status codes.
+
+### Spring Boot entry point, config and controllers
+
+* `src/main/java/com/EMS/ems/EmployeeManagementSystemApplication.java` — package/imports; class annotation enables Boot component scanning/autoconfiguration; `main` sets UTC before `SpringApplication.run`.
+* `config/SystemConfigurationInitializer.java` — component and repository injection; implements `CommandLineRunner`; at startup creates setup row 1 with false if missing, otherwise prints that status was loaded.
+* `config/SecurityConfig.java` — imports and constructor wire user lookup, JWT/request filters and JSON mapper. Password encoder bean uses BCrypt. Ordered chain 1 matches `/api/**`, disables CSRF for stateless API, disables sessions, defines JSON 401/403 handlers, permits login/setup POST, enforces role/path rules and inserts JWT then request logging filters. `writeSecurityError` writes safe API error JSON and records diagnostic context. Ordered chain 2 handles browser routes, permits public setup/login/static paths, applies browser role checks, configures form login redirect/failure and session logout. Final bean disables servlet auto-registration of the request filter because each security chain positions it explicitly.
+* `controller/SetupController.java` — browser MVC routes: `/` and `/setup` redirect based on the setup flag; `POST /setup` trims and validates username, minimum password length and confirmation, delegates creation, and returns setup view with an error on rejected input.
+* `controller/PortalController.java` — `/login` redirects to setup until ready, otherwise renders `login`; dashboard routes return the corresponding Thymeleaf templates.
+* `controller/ApiSetupController.java` — `POST /api/setup/superuser` validates JSON and delegates to setup service; returns 201 on success and a safe 400 response for rejected setup. Logs error class/location metadata without returning internal exception details.
+* `controller/AuthController.java` — `POST /api/auth/login` delegates credentials and wraps the JWT response; invalid credentials become generic 401. `GET /me` returns current username/authorities. `POST /logout` tells stateless API clients to discard their token; JWT is not server-side revoked.
+* `controller/EmployeeController.java` — class maps `/api/employees`; helper checks superuser authority for privileged role actions. `POST` validates and registers. `GET` parses case-insensitive query names, filters, page/size and sort; whitelists sort columns and validates values before service call. Helper methods normalize query extraction, parse typed values and strict booleans. `GET /{id}` and `/me` retrieve records. `PUT /{id}` passes whether caller is superuser for role validation and performs a full profile update. `PATCH /{id}` accepts `EmployeePatchRequest` and updates only supplied fields. `DELETE /{id}` removes record. All methods wrap output in standard response objects.
+* `controller/SuperuserController.java` — maps `/api/superuser`; dashboard reports setup and role counts; employee list, recent errors and audit records are paginated. Shared validator rejects negative page, size below 1 or size over 100. Security config enforces access before these methods run.
+
+### DTOs (API boundary objects)
+
+* `dto/ApiResponse.java` — generic JSON envelope fields; factories attach trace/span from MDC; error factory maps HTTP status to stable public error codes.
+* `dto/LoginRequest.java` — username/password record with required-field validation.
+* `dto/LoginResponse.java` — token, token type, expiry, username and roles returned after successful login.
+* `dto/SuperuserSetupRequest.java` — validates setup username to 4–30 letters/digits/underscore and password to 10–72 characters.
+* `dto/EmployeeRequest.java` — create payload; validates username/name/email/phone/password, optional role and nonfuture DOB.
+* `dto/EmployeeUpdateRequest.java` — same profile validations, optional password and role; omitted password means retain current hash.
+* `dto/EmployeePatchRequest.java` — every property is optional; annotations validate supplied values, and the service treats null/omitted fields as unchanged. Supports partial changes to employee identity/contact fields, password, role, enabled state and DOB.
+* `dto/EmployeeResponse.java` — public safe employee projection and `from` mapper; deliberately excludes password/hash and timestamps.
+* `dto/PagedResponse.java` — stable page envelope (`content`, page/size, counts, first/last); mapper avoids exposing Spring's internal Page serialization.
+* `dto/AuditLogResponse.java` — privileged full audit projection, including user/client metadata and error message; static mapper copies entity fields.
+* `dto/ErrorAuditResponse.java` — narrower recent-error projection that omits username, role, IP and device; static mapper.
+
+### Entities and repositories
+
+* `entity/Role.java` — the three role enum values stored as names.
+* `entity/Employee.java` — JPA mapping to `employees`; generated ID, unique username/email/phone constraints, names/contact, password hash, string role, enabled flag, DOB, created/updated timestamps. Lifecycle callbacks initialize/update timestamps. Remaining methods are getters/setters used by JPA and services.
+* `entity/SystemConfiguration.java` — table with manually assigned singleton ID and `setupCompleted` boolean; constructor/accessors support initializer and transactional setup.
+* `repository/EmployeeRepository.java` — Spring Data JPA derived queries for case-insensitive username/email, uniqueness checks, role queries/counts, plus `JpaSpecificationExecutor` for advanced filtering.
+* `repository/SystemConfigurationRepository.java` — CRUD plus `findByIdForUpdate`, a pessimistic-write-lock query that serializes one-time setup.
+
+### Services and security
+
+* `service/SetupService.java` — injects employee/config repositories and password encoder. Read-only setup status reads row 1. Transactional setup locks config, enforces one-time/single-superuser and unique username rules, creates hashed superuser, flips setup flag.
+* `service/UserDetailsServiceImpl.java` — loads employee by username ignoring case and adapts it to Spring Security `UserDetails`, translating enum role into a `ROLE_...` authority and enabled state into account state.
+* `service/AuthService.java` — read-only login lookup, rejects missing/disabled/bad-password users with same generic exception, generates token and `LoginResponse` on success.
+* `service/JwtService.java` — injects base64 secret and millisecond expiry; derives HMAC signing key; generates signed subject/role/iat/exp token; parses and verifies claims; validity catches JWT/argument errors; reports expiry in seconds.
+* `security/JwtAuthenticationFilter.java` — reads Bearer header; absent header continues unauthenticated; validates token, loads current user and sets authentication if enabled and not already set; malformed/expired tokens clear context; always continues to Spring's authorization checks.
+* `service/EmployeeService.java` — interface contracts for create, search, get, update and delete.
+* `service/EmployeeServiceImpl.java` — constructor injects repository/encoder. `register` checks uniqueness, defaults role, prohibits superuser creation and restricts ADMIN creation, hashes password, saves and maps. `searchEmployees` validates DOB range then builds JPA predicates for exact ID/role/enabled/DOB, year/range, substring fields and a multi-field keyword OR; all separate filters combine with AND. `normalize` trims/lowercases; `escapeLike` protects `%`, `_`, and backslash wildcard semantics. Read methods map found entities or throw 404 exception. `update` checks ID, uniqueness excluding current entity, optional password replacement and same role rules, then saves. `patch` loads one employee, validates/checks uniqueness only for supplied values, applies each non-null field, encodes a supplied password, and enforces role rules. Blank supplied names/contact identity values are rejected. `delete` verifies existence then deletes. Transaction annotations define read-only vs write boundaries.
+
+### Exceptions and request logging
+
+* `exception/EmployeeNotFoundException.java`, `DuplicateEmployeeDataException.java`, `BusinessRuleViolationException.java` — small named runtime exception types used to distinguish 404, 409 and business-input 400 cases.
+* `exception/ApiExceptionHandler.java` — controller advice. Individual handlers map missing employee, duplicate data, business rule, bean validation, missing/wrong parameters, malformed JSON, filesystem/I/O, network and DB errors to consistent HTTP/API envelopes. `recordExceptionForAudit` stores class/location in MDC and request attribute. `errorLocation` finds first project stack frame. Route-not-found/method-not-allowed handlers produce 404/405; catch-all masks unexpected internals with generic 500. `errorResponse` centralizes envelope creation.
+* `logging/AuditAction.java` — enumerated action labels. The request filter currently records generic `API_REQUEST`, `API_ERROR`, or `ACCESS_DENIED`; other labels are available but not emitted by the shown service flow.
+* `logging/AuditLog.java` — JPA table mapping for trace/span, action, caller/client fields, request/status/duration, message/error diagnostics and creation instant. `@PrePersist` fills timestamp; accessors support mapping and persistence.
+* `logging/AuditLogRepository.java` — CRUD and derived filters by user/action/trace/endpoint/status; pageable recent errors query.
+* `logging/AuditLogService.java` — saves in `REQUIRES_NEW`, catches persistence/runtime failures, and provides read queries plus descending paginated error/full-audit views.
+* `logging/RequestErrorContext.java` — request-scoped attribute carrying safe error type/message/location from exception handler to filter; helper extracts first application stack frame, with fallback.
+* `logging/RequestLoggingFilter.java` — validates incoming traceparent or generates trace ID; makes span; records/restores prior MDC values; measures duration; sets correlation response headers; captures thrown failures and chooses status/action; reads authenticated principal and request metadata; combines handled error context; builds/saves audit record; logs completion; cleanup runs even when audit persistence fails.
+* `src/main/resources/logback-spring.xml` — obtains log path and common trace-aware pattern; configures console, rolling application, ERROR-threshold error, and request-access appenders; size/time rotation with history/size caps; attaches request filter logger to access file and all INFO+ logs to root appenders.
+
+### Templates, app settings and tests
+
+* `src/main/resources/application.properties` — app name; optional `.env` import; server port 8080; PostgreSQL URL/user/password placeholders/defaults; Hibernate update/SQL settings; JWT secret/expiry; Logback path/levels and Hibernate diagnostics.
+* `templates/setup.html` — responsive single-page initial setup form; CSS styles; Thymeleaf error display and retained username; browser constraints for username/password; posts username/password/confirmation to `/setup`.
+* `templates/login.html` — login layout/CSS; Thymeleaf conditionals show setup success, login error or logout status; form posts credentials to Spring Security `/login`.
+* `templates/employee-dashboard.html` — basic employee portal styling, header and POST logout form; body is currently a placeholder list of future employee features.
+* `templates/superuser-dashboard.html` — basic superuser portal styling, header and POST logout; body currently lists future administration areas. The HTML pages are intentionally thin; substantive employee data functionality is currently API-based.
+* `src/test/resources/application-test.properties` — H2 in-memory DB in PostgreSQL compatibility mode, create/drop schema, test-only JWT values and quiet SQL.
+* `src/test/java/com/EMS/ems/EmployeeManagementSystemApplicationTests.java` — boots MockMvc under `test`; injects repositories/encoder; resets DB/setup row per test. Lifecycle test creates superuser, rejects second setup, creates employee as mocked superuser, checks unauthenticated denial, fetches employee, and verifies password hash and safe response. Second test rejects invalid setup. Test class explicitly does not exercise real login/JWT logic.
+
+## 4. Remaining repository files and generated material
+
+* `.idea/.gitignore`, `compiler.xml`, `encodings.xml`, `jarRepositories.xml`, `misc.xml`, `vcs.xml`, and `workspace.xml` — IntelliJ project/compiler/encoding/repository/VCS/local workspace settings. They affect developer IDE state, not runtime behavior. `workspace.xml` is machine/user-specific and should not be treated as application documentation.
+* `logs/ems-access.log`, `ems-application.log`, `ems-error.log` — runtime output from prior runs. Each log line is diagnostic evidence, not source code: access shows request lifecycle, application shows framework/app events, error contains ERROR-level records. These can include operational metadata and should be handled as private runtime data. Logback config controls future formatting/rotation.
+* `target/classes/**` — compiled resources and Java bytecode produced by Maven. Mirrored properties/templates are copied inputs; `.class` files are compiler output and not editable source. They are reproducible from `src/main` plus `pom.xml`.
+* `target/test-classes/**` — compiled tests and copied test properties; generated by Maven.
+* `target/maven-status/**` — Maven compiler bookkeeping lists of inputs, dependencies and outputs; generated and disposable.
+* `target/surefire-reports/**` — prior test reports/dump streams generated by Surefire. XML/text summarize test outcome; dump streams are diagnostics from prior test executions. They are not source files.
+* The Maven wrapper JAR is not present in the listed files; `.gitignore` explicitly ignores it. Wrapper scripts may download/provision it when needed.
+
+## 5. Important behavior and limits visible in the code
+
+* Browser dashboard pages are placeholders; the REST employee API has the implemented CRUD/search operations.
+* API logout does not revoke a JWT; client discards it and it remains usable until expiry unless employee is disabled or signing configuration changes.
+* Browser role routing sends every non-superuser to employee dashboard, including ADMIN, though authorization allows ADMIN on employee pages.
+* `/api/superuser/audit-logs` permits ADMIN as well as SUPERUSER per security config, despite the controller name. `/api/superuser/dashboard`, `/employees`, and `/errors` require SUPERUSER.
+* The normal database config is PostgreSQL; optional MySQL Compose services are not selectable in current `application.properties` without changing datasource settings.
+* `ddl-auto=update` is convenient for development but no migration tool/schema history is present in this repository.
+* The tests use mocked Spring Security users for protected employee operations; their comments and README correctly say login/JWT behavior itself is not covered.
+
+## 6. Suggested reading order
+
+Start with `pom.xml` and `application.properties`, then the application class and `SecurityConfig`. Follow setup through `SetupController` → `SetupService` → repositories/entities. Follow login through `AuthController` → `AuthService` → `JwtService`, then inspect `JwtAuthenticationFilter`. For CRUD, read `EmployeeController` → `EmployeeService`/`EmployeeServiceImpl` → `EmployeeRepository` → DTO/entity. Finish with exception handling, request audit logging, templates, Postman and tests.

@@ -265,12 +265,8 @@ public class ApiExceptionHandler {
     }
 
     private static String errorLocation(Exception exception) {
-        return java.util.Arrays.stream(exception.getStackTrace())
-                .filter(frame -> frame.getClassName().startsWith("com.EMS.ems."))
-                .findFirst()
-                .map(frame -> frame.getClassName() + "." + frame.getMethodName()
-                        + ":" + frame.getLineNumber())
-                .orElse(exception.getClass().getName());
+        return RequestErrorContext.applicationLocation(exception,
+                exception.getClass().getName());
     }
     // Device and general input/output failure - HTTP 503
     @ExceptionHandler(IOException.class)

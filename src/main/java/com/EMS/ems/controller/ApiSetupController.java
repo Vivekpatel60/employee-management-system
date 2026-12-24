@@ -13,10 +13,15 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import org.slf4j.MDC;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import com.EMS.ems.logging.RequestErrorContext;
 
 @RestController
 @RequestMapping("/api/setup")
 public class ApiSetupController {
+
+    private static final Logger logger = LoggerFactory.getLogger(ApiSetupController.class);
 
     private final SetupService setupService;
 
@@ -44,7 +49,9 @@ public class ApiSetupController {
         } catch (IllegalArgumentException |
                  IllegalStateException ex) {
             MDC.put("errorName", ex.getClass().getSimpleName());
-            MDC.put("errorLocation", "ApiSetupController.createSuperuser");
+            MDC.put("errorLocation", RequestErrorContext.applicationLocation(
+                    ex, "ApiSetupController.createSuperuser"));
+            logger.warn("Initial superuser setup request was rejected");
             return ResponseEntity
                     .badRequest()
                     .body(ApiResponse.error(HttpStatus.BAD_REQUEST.value(),

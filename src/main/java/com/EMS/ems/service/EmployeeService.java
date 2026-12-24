@@ -3,8 +3,11 @@ package com.EMS.ems.service;
 
 import com.EMS.ems.dto.EmployeeRequest;
 import com.EMS.ems.dto.EmployeeUpdateRequest;
+import com.EMS.ems.dto.EmployeePatchRequest;
 import com.EMS.ems.dto.EmployeeResponse;
 import com.EMS.ems.entity.Role;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -16,9 +19,9 @@ public interface EmployeeService {
             boolean superuser
     );
 
-    List<EmployeeResponse> getAllEmployees();
+    Page<EmployeeResponse> getAllEmployees(Pageable pageable);
 
-    List<EmployeeResponse> searchEmployees(
+    Page<EmployeeResponse> searchEmployees(
             Long id,
             String username,
             String firstName,
@@ -31,7 +34,8 @@ public interface EmployeeService {
             LocalDate dateOfBirth,
             Integer birthYear,
             LocalDate dobFrom,
-            LocalDate dobTo
+            LocalDate dobTo,
+            Pageable pageable
     );
 
     EmployeeResponse getEmployee(Long id);
@@ -41,6 +45,12 @@ public interface EmployeeService {
     EmployeeResponse update(
             Long id,
             EmployeeUpdateRequest request,
+            boolean superuser
+    );
+
+    EmployeeResponse patch(
+            Long id,
+            EmployeePatchRequest request,
             boolean superuser
     );
 

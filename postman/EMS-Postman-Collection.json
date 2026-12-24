@@ -146,8 +146,8 @@
             },
             "method": "GET",
             "header": [],
-            "url": "{{baseUrl}}/api/superuser/audit-logs?limit=50",
-            "description": "Requires an ADMIN or SUPERUSER JWT. Audit records can contain usernames, roles, IP addresses, and user-agent strings; keep this request and its response private. The limit is capped at 200."
+            "url": "{{baseUrl}}/api/superuser/audit-logs?page=0&size=50",
+            "description": "Requires an ADMIN or SUPERUSER JWT. Audit records can contain usernames, roles, IP addresses, and user-agent strings; keep this request and its response private. Page is zero-based and size is capped at 100."
           },
           "event": [
             {
@@ -160,16 +160,18 @@
                   "  pm.expect(pm.response.code).to.eql(200);",
                   "  pm.expect(body.success).to.eql(true);",
                   "  pm.expect(body.status).to.eql(200);",
-                  "  pm.expect(body.data).to.be.an('array');",
+                  "  pm.expect(body.data.content).to.be.an('array');",
+                  "  pm.expect(body.data.page).to.eql(0);",
+                  "  pm.expect(body.data.size).to.eql(50);",
                   "  pm.expect(body.traceId).to.be.a('string').and.not.empty;",
                   "  pm.expect(body.spanId).to.be.a('string').and.not.empty;",
                   "});",
-                  "if (body.data && body.data.length > 0) {",
+                  "if (body.data && body.data.content && body.data.content.length > 0) {",
                   "  pm.test('Audit records include correlation and request details', function () {",
-                  "    pm.expect(body.data[0].traceId).to.be.a('string').and.not.empty;",
-                  "    pm.expect(body.data[0].spanId).to.be.a('string').and.not.empty;",
-                  "    pm.expect(body.data[0]).to.have.property('endpoint');",
-                  "    pm.expect(body.data[0]).to.have.property('username');",
+                  "    pm.expect(body.data.content[0].traceId).to.be.a('string').and.not.empty;",
+                  "    pm.expect(body.data.content[0].spanId).to.be.a('string').and.not.empty;",
+                  "    pm.expect(body.data.content[0]).to.have.property('endpoint');",
+                  "    pm.expect(body.data.content[0]).to.have.property('username');",
                   "  });",
                   "}"
                 ]
