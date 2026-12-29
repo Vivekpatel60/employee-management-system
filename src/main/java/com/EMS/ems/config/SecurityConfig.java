@@ -2,7 +2,6 @@
 package com.EMS.ems.config;
 
 import com.EMS.ems.security.JwtAuthenticationFilter;
-import com.EMS.ems.service.UserDetailsServiceImpl;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -11,7 +10,6 @@ import org.springframework.http.HttpMethod;
 import com.EMS.ems.logging.RequestLoggingFilter;
 
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
-import org.springframework.security.web.authentication.AnonymousAuthenticationFilter;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 
@@ -34,17 +32,14 @@ public class SecurityConfig {
 
     private static final Logger logger = LoggerFactory.getLogger(SecurityConfig.class);
 
-    private final UserDetailsServiceImpl userDetailsService;
     private final JwtAuthenticationFilter jwtFilter;
     private final RequestLoggingFilter requestLoggingFilter;
     private final ObjectMapper objectMapper;
     public SecurityConfig(
-            UserDetailsServiceImpl userDetailsService,
             JwtAuthenticationFilter jwtFilter,
             RequestLoggingFilter requestLoggingFilter,
             ObjectMapper objectMapper
     ) {
-        this.userDetailsService = userDetailsService;
         this.jwtFilter = jwtFilter;
         this.requestLoggingFilter = requestLoggingFilter;
         this.objectMapper = objectMapper;
@@ -89,17 +84,25 @@ public class SecurityConfig {
                                 "/api/setup/superuser"
                         ).permitAll()
 
+                        .requestMatchers(HttpMethod.GET, "/api/setup/status")
+                        .permitAll()
+
                         .requestMatchers("/api/auth/**")
                         .authenticated()
-
-                        .requestMatchers("/api/superuser/audit-logs")
-                        .hasAnyRole("SUPERUSER", "ADMIN")
 
                         .requestMatchers("/api/superuser/**")
                         .hasRole("SUPERUSER")
 
+                        .requestMatchers("/api/admin/**")
+                        .hasAnyRole("ADMIN", "SUPERUSER")
+
                         .requestMatchers(
                                 HttpMethod.GET,
+                                "/api/employees/me"
+                        ).hasAnyRole("SUPERUSER", "ADMIN", "EMPLOYEE")
+
+                        .requestMatchers(
+                                HttpMethod.PATCH,
                                 "/api/employees/me"
                         ).hasAnyRole("SUPERUSER", "ADMIN", "EMPLOYEE")
 
@@ -134,72 +137,28 @@ public class SecurityConfig {
                 ApiResponse.error(status.value(), message));
     }
 
-    // Browser security: session and form login
+    // React assets are public; all data operations use the JWT-protected API chain.
     @Bean
     @Order(2)
-    public SecurityFilterChain browserSecurity(
+    public SecurityFilterChain frontendSecurity(
             HttpSecurity http
     ) throws Exception {
 
         http
-                .userDetailsService(userDetailsService)
-
                 .authorizeHttpRequests(auth -> auth
-
                         .requestMatchers(
                                 "/",
-                                "/setup",
-                                "/login",
-                                "/error",
-                                "/css/**",
-                                "/js/**",
-                                "/images/**"
+                                "/index.html",
+                                "/assets/**",
+                                "/favicon.ico"
                         ).permitAll()
-
-                        .requestMatchers("/superuser/**")
-                        .hasRole("SUPERUSER")
-
-                        .requestMatchers("/employee/**")
-                        .hasAnyRole("EMPLOYEE", "ADMIN", "SUPERUSER")
-
-                        .anyRequest().authenticated()
+                        .anyRequest().denyAll()
                 )
-
-                .formLogin(form -> form
-                        .loginPage("/login")
-                        .loginProcessingUrl("/login")
-                        .usernameParameter("username")
-                        .passwordParameter("password")
-                        .successHandler((request, response, authentication) -> {
-
-                            boolean superuser = authentication
-                                    .getAuthorities()
-                                    .stream()
-                                    .anyMatch(a ->
-                                            a.getAuthority().equals("ROLE_SUPERUSER")
-                                    );
-
-                            if (superuser) {
-                                response.sendRedirect("/superuser/dashboard");
-                            } else {
-                                response.sendRedirect("/employee/dashboard");
-                            }
-                        })
-                        .failureUrl("/login?error=true")
-                        .permitAll()
-                )
-
-                .logout(logout -> logout
-                        .logoutUrl("/logout")
-                        .logoutSuccessUrl("/login?logout=true")
-                        .invalidateHttpSession(true)
-                        .deleteCookies("JSESSIONID")
-                        .permitAll()
+                .sessionManagement(session -> session
+                        .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
                 );
-        http.addFilterAfter(
-                requestLoggingFilter,
-                AnonymousAuthenticationFilter.class
-        );
+        http.addFilterAfter(requestLoggingFilter,
+                org.springframework.security.web.authentication.AnonymousAuthenticationFilter.class);
         return http.build();
     }
     @Bean

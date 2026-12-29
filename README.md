@@ -15,7 +15,8 @@ This project aims to simplify employee management through secure authentication,
 | Spring Data JPA | Database operations |
 | Hibernate | ORM |
 | PostgreSQL | Relational database |
-| Thymeleaf | Server-side UI templates |
+| React | Role-specific single-page frontend |
+| Vite | Frontend development server and production bundler |
 | Maven | Dependency management and build |
 
 ## Project Features
@@ -30,6 +31,9 @@ This project aims to simplify employee management through secure authentication,
 - Role-based access control
 - Employee dashboard
 - Superuser dashboard
+- Admin dashboard
+- Employee self-service profile
+- Searchable employee directory with create, partial update and delete
 - Secure application endpoints
 
 *Features are being developed and expanded.*
@@ -38,33 +42,16 @@ This project aims to simplify employee management through secure authentication,
 
 ```text
 employee-management-system/
-│
-├── .mvn/
-│   └── wrapper/
-│
-├── src/
-│   ├── main/
-│   │   ├── java/com/dhyey/ems/
-│   │   │   ├── config/
-│   │   │   ├── controller/
-│   │   │   ├── dto/
-│   │   │   ├── entity/
-│   │   │   ├── repository/
-│   │   │   ├── security/
-│   │   │   └── service/
-│   │   │
-│   │   └── resources/
-│   │       ├── static/
-│   │       ├── templates/
-│   │       └── application.properties
-│   │
-│   └── test/
-│
-├── .gitignore
-├── docker-compose.yml
-├── mvnw
-├── mvnw.cmd
-└── pom.xml
+├── frontend/                    React + Vite application
+│   ├── src/App.jsx              Role dashboards and employee workflows
+│   ├── src/api.js               JWT API client
+│   └── vite.config.js           Dev proxy and Spring static build target
+├── src/main/java/com/EMS/ems/   Spring Boot API and services
+├── src/main/resources/          Application config and generated React bundle
+├── src/test/                    Backend tests
+├── docker-compose.yml           PostgreSQL and optional MySQL
+├── mvnw / mvnw.cmd              Maven wrapper scripts
+└── pom.xml                      Backend dependencies and build
 ```
 
 ## Prerequisites
@@ -116,6 +103,10 @@ Once the application starts, access:
 ```text
 http://localhost:8080
 ```
+
+For frontend development, start the backend on port 8080, then run `npm.cmd install` and `npm.cmd run dev` from `frontend/`. Open `http://localhost:5173`; Vite proxies `/api` calls to the backend. To serve the production React bundle from Spring Boot, run `npm.cmd run build` from `frontend/` first, then start the backend and open `http://localhost:8080`.
+
+After one-time setup, sign in through the React app. Superusers, administrators, and employees get separate dashboards. Admins and superusers can search and manage employee accounts; only superusers can create/change admin roles or modify admin/superuser accounts. Employees can edit their own contact details. The server checks these permissions on each API request.
 
 ## Postman API Workflow
 

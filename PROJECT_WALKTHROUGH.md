@@ -4,10 +4,10 @@ This document maps the repository as it exists, explains the runtime paths, and 
 
 ## 1. What the project is
 
-This is a Java 21 / Spring Boot application with two interfaces over one employee database:
+This is a Java 21 / Spring Boot application with a React/Vite frontend over one employee database:
 
 * A REST API under `/api/**`, secured with bearer JWTs and stateless requests.
-* Browser pages rendered with Thymeleaf, secured with Spring Security sessions and form login.
+* A React single-page application built by Vite. In development Vite proxies API requests to Spring Boot; the production bundle is written to Spring Boot's static resources.
 
 The main domain is `Employee`. Roles are `SUPERUSER`, `ADMIN`, and `EMPLOYEE`. The first superuser is created through a one-time setup flow. Employee passwords are BCrypt hashes. JPA repositories persist employees, a singleton setup flag, and request audit records. PostgreSQL is the normal runtime database; tests use H2.
 
@@ -19,16 +19,17 @@ The main domain is `Employee`. Roles are `SUPERUSER`, `ADMIN`, and `EMPLOYEE`. T
 2. Spring reads `application.properties`, imports a root `.env` file when present, and resolves database/JWT settings. Process environment variables take precedence over imported values.
 3. JPA maps `Employee`, `SystemConfiguration`, and `AuditLog` to tables. Hibernate is configured with `ddl-auto=update`.
 4. `SystemConfigurationInitializer` checks for configuration row `id=1`; when absent it creates it with `setupCompleted=false`.
-5. Browser requests to `/` and `/login` redirect to `/setup` until setup is complete. The setup form validates username/password/confirmation and calls `SetupService.createSuperuser`.
+5. React calls public `GET /api/setup/status` to decide whether to show initial setup or sign-in. Its setup form posts username/password to `POST /api/setup/superuser`.
 6. Setup obtains a pessimistic write lock on configuration row 1, rejects a completed setup or an existing superuser, BCrypt-hashes the password, saves the `SUPERUSER`, and marks configuration complete in the same transaction. This makes concurrent first-time setup attempts serialize.
 
-### Browser login
+### React login and role dashboards
 
-1. The user submits the Thymeleaf form to `POST /login` with username/password.
-2. Spring Security's form-login provider calls `UserDetailsServiceImpl`, which loads the employee case-insensitively and returns username, stored password hash, role, and enabled state.
-3. Spring's configured BCrypt `PasswordEncoder` checks the password.
-4. On success the session is established; the success handler redirects `SUPERUSER` to `/superuser/dashboard` and all other roles to `/employee/dashboard`.
-5. The browser security chain restricts `/superuser/**` to `SUPERUSER`, and `/employee/**` to employees, admins, and superusers. `POST /logout` invalidates the session and deletes `JSESSIONID`.
+1. The React login form posts JSON credentials to `POST /api/auth/login`.
+2. `AuthService` loads the account, checks enabled state and BCrypt password, and returns a signed JWT plus username/role values.
+3. React stores the token in tab-scoped `sessionStorage` and sends it as a Bearer token on API calls. Startup verifies an existing token with `GET /api/auth/me`.
+4. React chooses its dashboard from the returned role: superuser, admin, or employee. UI navigation is role-specific, but the UI is only a convenience layer.
+5. Spring Security enforces permissions on the API. `/api/superuser/**` requires `SUPERUSER`; `/api/admin/**` and employee management endpoints allow `ADMIN`/`SUPERUSER`; `/api/employees/me` GET/PATCH allows all three roles. Service checks prevent admins from editing or deleting admin/superuser records and only superusers may assign `ADMIN`.
+6. The employee dashboard/profile uses `/api/employees/me`; the directory uses paginated employee search and create/PATCH/delete endpoints. Sign-out clears the tab token. The current JWT is not server-revoked and remains valid until expiry.
 
 ### API login and authenticated calls
 
@@ -46,9 +47,12 @@ The main domain is `Employee`. Roles are `SUPERUSER`, `ADMIN`, and `EMPLOYEE`. T
 * `GET /api/employees/me`: looks up the authenticated principal's username. All authenticated roles may call it.
 * `PUT /api/employees/{id}`: validates and updates profile fields, optionally replaces the password hash, checks uniqueness and role rules.
 * `PATCH /api/employees/{id}`: updates only supplied non-null fields. It supports username, first/last name, email, phone, password, role, enabled state and DOB; omitted/null properties remain unchanged. Passwords are BCrypt-hashed, uniqueness and role rules are enforced, and an empty object is effectively a no-op. DOB cannot be cleared to null through this endpoint.
-* `DELETE /api/employees/{id}`: checks existence then deletes.
+* `PATCH /api/employees/me`: accepts the same DTO but the controller retains only first/last name, email, phone and DOB, then resolves the employee from the authenticated username.
+* `DELETE /api/employees/{id}`: checks existence and role scope before deleting; admins may delete employee-role accounts, superusers may manage any account.
+* `GET /api/admin/dashboard`: returns account/admin/employee totals to admins and superusers.
+* `GET /api/setup/status`: public setup-completion state used by React before showing setup or sign-in.
 
-The API security rules permit unauthenticated `POST /api/setup/superuser` and `POST /api/auth/login`; authenticated users may call `/api/auth/**`; audit logs allow `ADMIN` or `SUPERUSER`; other `/api/superuser/**` routes require `SUPERUSER`; `/api/employees/me` permits all three roles; other employee API paths allow `ADMIN` and `SUPERUSER`.
+The API security rules permit unauthenticated setup status, `POST /api/setup/superuser`, and `POST /api/auth/login`. `/api/auth/**` otherwise requires authentication. `/api/superuser/**` requires `SUPERUSER`; `/api/admin/**` allows `ADMIN` and `SUPERUSER`; self-profile GET/PATCH allows all roles; remaining employee routes allow admin/superuser, with service-level limits on admin targets.
 
 ### Auditing and errors
 
@@ -56,14 +60,14 @@ The API security rules permit unauthenticated `POST /api/setup/superuser` and `P
 
 ### Running and exercising it
 
-The README describes copying `.env.example` to `.env`, starting PostgreSQL with Docker Compose, then running `./mvnw spring-boot:run` (Windows: `mvnw.cmd`). Import the Postman collection and run initial setup, login, then create employee. Tests use the `test` profile and in-memory H2.
+The README describes copying `.env.example` to `.env`, starting PostgreSQL with Docker Compose, then running the React dev server (`cd frontend; npm install; npm run dev`) alongside Spring Boot. For a Spring-served production bundle, run `npm run build` in `frontend` first. Import the Postman collection and run initial setup, login, then create employee. Tests use the `test` profile and in-memory H2.
 
 ## 3. File-by-file guide
 
 ### Root configuration and documentation
 
 * `README.md` — lines 1–18 introduce the app and stack; 20–38 list features and intended tree; 40–58 prerequisites and database/env setup; 60–78 run commands and URL; 80–99 Postman sequence; 101–109 tests; remaining sections cover contribution, roadmap and authors. Some tree/typographic characters display incorrectly in this checkout, and the documented package tree is older than the actual `com/EMS/ems` package.
-* `pom.xml` — lines 1–17 identify Maven model, Spring Boot parent 4.2.0, artifact coordinates and Java/JJWT versions. Lines 19–90 declare MVC/Jackson, JPA, Security, Thymeleaf, validation, PostgreSQL, JJWT and test/H2 dependencies. Lines 92–107 register the Spring Boot Maven plugin. This is the authoritative build/dependency list.
+* `pom.xml` — lines 1–17 identify Maven model, Spring Boot parent 4.2.0, artifact coordinates and Java/JJWT versions. The dependencies cover MVC/Jackson, JPA, Security, validation, PostgreSQL, JJWT and test/H2. Thymeleaf dependencies were removed when the UI moved to React. The Spring Boot Maven plugin packages the backend.
 * `docker-compose.yml` — `postgres-db` uses PostgreSQL 17, env-backed database credentials, host port 5436, a named persistent volume and readiness health check. `mysql-db` and `phpmyadmin` are opt-in under the `mysql` profile; they are not the configured default application DB. Bottom declarations name both volumes.
 * `.env.example` — documents the environment keys for PostgreSQL, JWT and optional MySQL. It contains placeholders, not live configuration. `.env` is local ignored configuration; its values are intentionally not reproduced here.
 * `.gitignore` — ignores Maven/build output, IDE metadata, local environment secrets, logs and database dumps, with exceptions for nested source build folders.
@@ -76,12 +80,11 @@ The README describes copying `.env.example` to `.env`, starting PostgreSQL with 
 
 * `src/main/java/com/EMS/ems/EmployeeManagementSystemApplication.java` — package/imports; class annotation enables Boot component scanning/autoconfiguration; `main` sets UTC before `SpringApplication.run`.
 * `config/SystemConfigurationInitializer.java` — component and repository injection; implements `CommandLineRunner`; at startup creates setup row 1 with false if missing, otherwise prints that status was loaded.
-* `config/SecurityConfig.java` — imports and constructor wire user lookup, JWT/request filters and JSON mapper. Password encoder bean uses BCrypt. Ordered chain 1 matches `/api/**`, disables CSRF for stateless API, disables sessions, defines JSON 401/403 handlers, permits login/setup POST, enforces role/path rules and inserts JWT then request logging filters. `writeSecurityError` writes safe API error JSON and records diagnostic context. Ordered chain 2 handles browser routes, permits public setup/login/static paths, applies browser role checks, configures form login redirect/failure and session logout. Final bean disables servlet auto-registration of the request filter because each security chain positions it explicitly.
-* `controller/SetupController.java` — browser MVC routes: `/` and `/setup` redirect based on the setup flag; `POST /setup` trims and validates username, minimum password length and confirmation, delegates creation, and returns setup view with an error on rejected input.
-* `controller/PortalController.java` — `/login` redirects to setup until ready, otherwise renders `login`; dashboard routes return the corresponding Thymeleaf templates.
-* `controller/ApiSetupController.java` — `POST /api/setup/superuser` validates JSON and delegates to setup service; returns 201 on success and a safe 400 response for rejected setup. Logs error class/location metadata without returning internal exception details.
+* `config/SecurityConfig.java` — BCrypt password encoder; first chain secures `/api/**` as stateless JWT endpoints, maps JSON auth errors, and enforces role rules. Second chain permits only the React root/index/bundled assets and denies other non-API paths. The request filter is positioned in both chains and its servlet auto-registration is disabled.
+* `controller/AdminController.java` — returns account totals for the admin dashboard at `GET /api/admin/dashboard`; SecurityConfig restricts it to admins/superusers.
+* `controller/ApiSetupController.java` — exposes public `GET /api/setup/status` for React, and `POST /api/setup/superuser` validates JSON and delegates to setup service; returns 201 on success and a safe 400 response for rejected setup. Logs error class/location metadata without returning internal exception details.
 * `controller/AuthController.java` — `POST /api/auth/login` delegates credentials and wraps the JWT response; invalid credentials become generic 401. `GET /me` returns current username/authorities. `POST /logout` tells stateless API clients to discard their token; JWT is not server-side revoked.
-* `controller/EmployeeController.java` — class maps `/api/employees`; helper checks superuser authority for privileged role actions. `POST` validates and registers. `GET` parses case-insensitive query names, filters, page/size and sort; whitelists sort columns and validates values before service call. Helper methods normalize query extraction, parse typed values and strict booleans. `GET /{id}` and `/me` retrieve records. `PUT /{id}` passes whether caller is superuser for role validation and performs a full profile update. `PATCH /{id}` accepts `EmployeePatchRequest` and updates only supplied fields. `DELETE /{id}` removes record. All methods wrap output in standard response objects.
+* `controller/EmployeeController.java` — class maps `/api/employees`; `POST` validates/registers, `GET` parses filters/sort/paging, `GET /{id}` and `/me` fetch records, `PUT /{id}` performs full update, and `PATCH /{id}` performs a partial update. `PATCH /me` strips privileged/unrelated fields and applies personal contact changes to the authenticated employee. DELETE passes caller's superuser status for target-role enforcement. Responses use the API envelope.
 * `controller/SuperuserController.java` — maps `/api/superuser`; dashboard reports setup and role counts; employee list, recent errors and audit records are paginated. Shared validator rejects negative page, size below 1 or size over 100. Security config enforces access before these methods run.
 
 ### DTOs (API boundary objects)
@@ -128,13 +131,16 @@ The README describes copying `.env.example` to `.env`, starting PostgreSQL with 
 * `logging/RequestLoggingFilter.java` — validates incoming traceparent or generates trace ID; makes span; records/restores prior MDC values; measures duration; sets correlation response headers; captures thrown failures and chooses status/action; reads authenticated principal and request metadata; combines handled error context; builds/saves audit record; logs completion; cleanup runs even when audit persistence fails.
 * `src/main/resources/logback-spring.xml` — obtains log path and common trace-aware pattern; configures console, rolling application, ERROR-threshold error, and request-access appenders; size/time rotation with history/size caps; attaches request filter logger to access file and all INFO+ logs to root appenders.
 
-### Templates, app settings and tests
+### React frontend, app settings and tests
 
 * `src/main/resources/application.properties` — app name; optional `.env` import; server port 8080; PostgreSQL URL/user/password placeholders/defaults; Hibernate update/SQL settings; JWT secret/expiry; Logback path/levels and Hibernate diagnostics.
-* `templates/setup.html` — responsive single-page initial setup form; CSS styles; Thymeleaf error display and retained username; browser constraints for username/password; posts username/password/confirmation to `/setup`.
-* `templates/login.html` — login layout/CSS; Thymeleaf conditionals show setup success, login error or logout status; form posts credentials to Spring Security `/login`.
-* `templates/employee-dashboard.html` — basic employee portal styling, header and POST logout form; body is currently a placeholder list of future employee features.
-* `templates/superuser-dashboard.html` — basic superuser portal styling, header and POST logout; body currently lists future administration areas. The HTML pages are intentionally thin; substantive employee data functionality is currently API-based.
+* `frontend/package.json` — React/React DOM runtime dependencies and Vite scripts for development, production build and preview.
+* `frontend/vite.config.js` — enables the React plugin, serves dev UI on port 5173, proxies `/api` to Spring Boot on 8080, and writes production output to `src/main/resources/static`.
+* `frontend/index.html` — SPA document shell with the `#root` mount and module entry.
+* `frontend/src/main.jsx` — creates the React root and loads the app and stylesheet.
+* `frontend/src/api.js` — token session-storage helpers and fetch wrapper; attaches bearer authorization, parses standard API envelopes, and surfaces API/network errors.
+* `frontend/src/App.jsx` — setup/login state; role selection and navigation; superuser/admin/employee dashboards; directory create/search/paging/partial update/delete; own-profile update; and superuser audit view. The server remains responsible for authorization.
+* `frontend/src/styles.css` — responsive sidebar, forms, directory tables, cards, notices, mobile layout, and sign-in/setup visual design.
 * `src/test/resources/application-test.properties` — H2 in-memory DB in PostgreSQL compatibility mode, create/drop schema, test-only JWT values and quiet SQL.
 * `src/test/java/com/EMS/ems/EmployeeManagementSystemApplicationTests.java` — boots MockMvc under `test`; injects repositories/encoder; resets DB/setup row per test. Lifecycle test creates superuser, rejects second setup, creates employee as mocked superuser, checks unauthenticated denial, fetches employee, and verifies password hash and safe response. Second test rejects invalid setup. Test class explicitly does not exercise real login/JWT logic.
 
@@ -142,7 +148,7 @@ The README describes copying `.env.example` to `.env`, starting PostgreSQL with 
 
 * `.idea/.gitignore`, `compiler.xml`, `encodings.xml`, `jarRepositories.xml`, `misc.xml`, `vcs.xml`, and `workspace.xml` — IntelliJ project/compiler/encoding/repository/VCS/local workspace settings. They affect developer IDE state, not runtime behavior. `workspace.xml` is machine/user-specific and should not be treated as application documentation.
 * `logs/ems-access.log`, `ems-application.log`, `ems-error.log` — runtime output from prior runs. Each log line is diagnostic evidence, not source code: access shows request lifecycle, application shows framework/app events, error contains ERROR-level records. These can include operational metadata and should be handled as private runtime data. Logback config controls future formatting/rotation.
-* `target/classes/**` — compiled resources and Java bytecode produced by Maven. Mirrored properties/templates are copied inputs; `.class` files are compiler output and not editable source. They are reproducible from `src/main` plus `pom.xml`.
+* `target/classes/**` — compiled resources and Java bytecode produced by Maven. Application properties and the built React index/assets are copied inputs; `.class` files are compiler output and not editable source. They are reproducible from `src/main`, `frontend`, and the Maven/npm build steps.
 * `target/test-classes/**` — compiled tests and copied test properties; generated by Maven.
 * `target/maven-status/**` — Maven compiler bookkeeping lists of inputs, dependencies and outputs; generated and disposable.
 * `target/surefire-reports/**` — prior test reports/dump streams generated by Surefire. XML/text summarize test outcome; dump streams are diagnostics from prior test executions. They are not source files.
@@ -150,14 +156,14 @@ The README describes copying `.env.example` to `.env`, starting PostgreSQL with 
 
 ## 5. Important behavior and limits visible in the code
 
-* Browser dashboard pages are placeholders; the REST employee API has the implemented CRUD/search operations.
+* The React production bundle is generated by `npm run build` into Spring's static resources. During development use Vite's `/api` proxy to the backend.
 * API logout does not revoke a JWT; client discards it and it remains usable until expiry unless employee is disabled or signing configuration changes.
-* Browser role routing sends every non-superuser to employee dashboard, including ADMIN, though authorization allows ADMIN on employee pages.
-* `/api/superuser/audit-logs` permits ADMIN as well as SUPERUSER per security config, despite the controller name. `/api/superuser/dashboard`, `/employees`, and `/errors` require SUPERUSER.
+* React navigation is role-aware for convenience, while API endpoint matchers and service checks enforce the actual permissions.
+* `/api/superuser/**` (including audit logs) requires `SUPERUSER`; `/api/admin/**` allows `ADMIN` and `SUPERUSER`. Admins may update/delete employee-role accounts only.
 * The normal database config is PostgreSQL; optional MySQL Compose services are not selectable in current `application.properties` without changing datasource settings.
 * `ddl-auto=update` is convenient for development but no migration tool/schema history is present in this repository.
 * The tests use mocked Spring Security users for protected employee operations; their comments and README correctly say login/JWT behavior itself is not covered.
 
 ## 6. Suggested reading order
 
-Start with `pom.xml` and `application.properties`, then the application class and `SecurityConfig`. Follow setup through `SetupController` → `SetupService` → repositories/entities. Follow login through `AuthController` → `AuthService` → `JwtService`, then inspect `JwtAuthenticationFilter`. For CRUD, read `EmployeeController` → `EmployeeService`/`EmployeeServiceImpl` → `EmployeeRepository` → DTO/entity. Finish with exception handling, request audit logging, templates, Postman and tests.
+Start with `pom.xml`, `application.properties`, and `frontend/package.json`; then read the application class and `SecurityConfig`. Follow setup through `frontend/src/App.jsx` → `ApiSetupController` → `SetupService` → repositories/entities. Follow login through `AuthController` → `AuthService` → `JwtService`, then inspect `JwtAuthenticationFilter`. For CRUD, read `frontend/src/App.jsx` → `EmployeeController` → `EmployeeService`/`EmployeeServiceImpl` → `EmployeeRepository` → DTO/entity. Finish with exception handling, request audit logging, React styles, Postman and tests.

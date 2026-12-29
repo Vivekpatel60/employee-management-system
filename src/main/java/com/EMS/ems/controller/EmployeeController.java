@@ -217,6 +217,21 @@ public class EmployeeController {
         );
     }
 
+    // An employee may update personal fields on their own profile only.
+    @PatchMapping("/me")
+    public ResponseEntity<ApiResponse<EmployeeResponse>> updateMyProfile(
+            @Valid @RequestBody EmployeePatchRequest request,
+            Authentication authentication
+    ) {
+        EmployeePatchRequest personalFields = new EmployeePatchRequest(
+                null, request.firstName(), request.lastName(), request.email(),
+                request.phone(), null, null, null, request.dateOfBirth());
+        EmployeeResponse updated = employeeService.patchMyProfile(
+                authentication.getName(), personalFields);
+        return ResponseEntity.ok(ApiResponse.success(
+                HttpStatus.OK.value(), "Profile updated successfully", updated));
+    }
+
     // Update employee
     @PutMapping("/{id}")
     public ResponseEntity<ApiResponse<EmployeeResponse>> updateEmployee(
@@ -266,10 +281,11 @@ public class EmployeeController {
     // Delete employee
     @DeleteMapping("/{id}")
     public ResponseEntity<ApiResponse<Void>> deleteEmployee(
-            @PathVariable Long id
+            @PathVariable Long id,
+            Authentication authentication
     ) {
 
-        employeeService.delete(id);
+        employeeService.delete(id, isSuperuser(authentication));
 
         return ResponseEntity.ok(
                 ApiResponse.success(

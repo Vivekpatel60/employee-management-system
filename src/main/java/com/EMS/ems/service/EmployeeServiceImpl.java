@@ -341,6 +341,11 @@ public class EmployeeServiceImpl implements EmployeeService {
                         new EmployeeNotFoundException(
                                 "Employee not found"));
 
+        if (!superuser && employee.getRole() != Role.EMPLOYEE) {
+            throw new BusinessRuleViolationException(
+                    "Only a superuser can update admin accounts.");
+        }
+
         employeeRepository.findByUsernameIgnoreCase(
                 request.username().trim()
         ).ifPresent(existing -> {
@@ -406,6 +411,11 @@ public class EmployeeServiceImpl implements EmployeeService {
     ) {
         Employee employee = employeeRepository.findById(id)
                 .orElseThrow(() -> new EmployeeNotFoundException("Employee not found"));
+
+        if (!superuser && employee.getRole() != Role.EMPLOYEE) {
+            throw new BusinessRuleViolationException(
+                    "Only a superuser can update admin accounts.");
+        }
 
         if (request.username() != null) {
             String username = request.username().trim();
@@ -481,13 +491,23 @@ public class EmployeeServiceImpl implements EmployeeService {
 
     @Override
     @Transactional
-    public void delete(Long id) {
+    public EmployeeResponse patchMyProfile(String username, EmployeePatchRequest request) {
+        Employee employee = employeeRepository.findByUsernameIgnoreCase(username)
+                .orElseThrow(() -> new EmployeeNotFoundException("Employee not found"));
+        // The controller supplies only personal fields; the owner is always permitted
+        // to update those fields even when their account has an elevated role.
+        return patch(employee.getId(), request, true);
+    }
 
-        if (!employeeRepository.existsById(id)) {
-            throw new EmployeeNotFoundException(
-                    "Employee not found");
+    @Override
+    @Transactional
+    public void delete(Long id, boolean superuser) {
+        Employee employee = employeeRepository.findById(id)
+                .orElseThrow(() -> new EmployeeNotFoundException("Employee not found"));
+        if (!superuser && employee.getRole() != Role.EMPLOYEE) {
+            throw new BusinessRuleViolationException(
+                    "Only a superuser can remove admin accounts.");
         }
-
-        employeeRepository.deleteById(id);
+        employeeRepository.delete(employee);
     }
 }

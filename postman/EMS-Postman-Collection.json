@@ -138,7 +138,7 @@
           ]
         },
         {
-          "name": "View Recent Audit Logs (Admin or Superuser)",
+          "name": "View Recent Audit Logs (Superuser)",
           "request": {
             "auth": {
               "type": "bearer",
@@ -147,7 +147,7 @@
             "method": "GET",
             "header": [],
             "url": "{{baseUrl}}/api/superuser/audit-logs?page=0&size=50",
-            "description": "Requires an ADMIN or SUPERUSER JWT. Audit records can contain usernames, roles, IP addresses, and user-agent strings; keep this request and its response private. Page is zero-based and size is capped at 100."
+            "description": "Requires a SUPERUSER JWT. Audit records can contain usernames, roles, IP addresses, and user-agent strings; keep this request and its response private. Page is zero-based and size is capped at 100."
           },
           "event": [
             {

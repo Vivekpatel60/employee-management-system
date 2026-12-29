@@ -29,6 +29,14 @@ public class ApiSetupController {
         this.setupService = setupService;
     }
 
+    @GetMapping("/status")
+    public ResponseEntity<?> setupStatus() {
+        boolean setupCompleted = setupService.isSetupCompleted();
+        return ResponseEntity.ok(ApiResponse.success(HttpStatus.OK.value(),
+                "Setup status fetched successfully",
+                java.util.Map.of("setupCompleted", setupCompleted)));
+    }
+
     @PostMapping("/superuser")
     public ResponseEntity<?> createSuperuser(
             @Valid @RequestBody SuperuserSetupRequest request

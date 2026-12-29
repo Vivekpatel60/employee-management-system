@@ -54,5 +54,7 @@ public interface EmployeeService {
             boolean superuser
     );
 
-    void delete(Long id);
+    EmployeeResponse patchMyProfile(String username, EmployeePatchRequest request);
+
+    void delete(Long id, boolean superuser);
 }
