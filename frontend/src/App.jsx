@@ -1,5 +1,9 @@
 import {useEffect, useState} from 'react';
+import {PageHeader, Field, Notice} from './ui.jsx';
+import {SalarySlipsPage, PayrollPage, PayrollReadPage, PayrollPolicyPage} from './AdminPayrollPages.jsx';
 import {api, clearToken, getToken, saveToken} from './api.js';
+import AttendancePage from './AttendancePage.jsx';
+import SalaryManagementPage from './SalaryManagementPage.jsx';
 
 const ROLE_LABELS = {
     ROLE_SUPERUSER: 'Superuser', ROLE_ADMIN: 'Admin', ROLE_EMPLOYEE: 'Employee',
@@ -16,6 +20,7 @@ function App() {
     const [page, setPage] = useState('home');
     const [directoryRole, setDirectoryRole] = useState('');
     const [notice, setNotice] = useState(null);
+    const [payrollReadEnabled, setPayrollReadEnabled] = useState(false);
 
     useEffect(() => {
         let active = true;
@@ -49,6 +54,11 @@ function App() {
     }, []);
 
     useEffect(() => {
+        if (primaryRole(user) !== 'ROLE_SUPERUSER') { setPayrollReadEnabled(false); return; }
+        api('/api/superuser/payroll-read-permission').then(result => setPayrollReadEnabled(Boolean(result.enabled))).catch(() => setPayrollReadEnabled(false));
+    }, [user]);
+
+    useEffect(() => {
         const onUnauthorized = () => {
             clearToken();
             setUser(null);
@@ -66,6 +76,7 @@ function App() {
         });
         saveToken(result.token);
         setUser({username: result.username, roles: result.roles});
+        setPayrollReadEnabled(false);
         setNotice({type: 'success', text: `Signed in as ${ROLE_LABELS[result.roles[0]] || 'user'}.`});
         setPage('home');
     };
@@ -77,6 +88,7 @@ function App() {
         }
         clearToken();
         setUser(null);
+        setPayrollReadEnabled(false);
         setNotice({type: 'success', text: 'You have signed out.'});
         setPage('home');
     };
@@ -88,19 +100,29 @@ function App() {
     }
 
     const canManage = role === 'ROLE_ADMIN' || role === 'ROLE_SUPERUSER';
-    const selectedPage = canManage && !['home', 'employees', 'audit'].includes(page) ? 'home' : page;
+    const allowedPages = role === 'ROLE_ADMIN' ? ['home','employees','attendance','salarySetup','salary','payroll','policies'] : role === 'ROLE_SUPERUSER' ? ['home','employees','audit',...(payrollReadEnabled?['salary','payroll']:[])] : ['home','profile','salary'];
+    const selectedPage = !allowedPages.includes(page) ? 'home' : page;
     const navigate = (nextPage, roleFilter = '') => {
         setDirectoryRole(roleFilter);
         setPage(nextPage);
     };
-    return <Shell user={user} role={role} page={selectedPage} onNavigate={navigate} onSignOut={signOut}>
+    const updatePayrollReadPermission = async enabled => {
+        try { const result = await api('/api/superuser/payroll-read-permission',{method:'PUT',body:{enabled}});setPayrollReadEnabled(Boolean(result.enabled));setNotice({type:'success',text:`SUPERUSER payroll read access ${result.enabled?'enabled':'disabled'}.`}); }
+        catch(error) { setNotice({type:'error',text:error.message}); }
+    };
+    return <Shell user={user} role={role} payrollReadEnabled={payrollReadEnabled} page={selectedPage} onNavigate={navigate} onSignOut={signOut}>
         {notice && <Notice notice={notice} onClose={() => setNotice(null)}/>}
         {selectedPage === 'employees' && canManage &&
             <EmployeeDirectory user={user} role={role} roleFilter={directoryRole} setNotice={setNotice}/>}
         {selectedPage === 'audit' && role === 'ROLE_SUPERUSER' && <AuditPage/>}
-        {selectedPage === 'profile' && !canManage && <ProfilePage setNotice={setNotice}/>}
-        {selectedPage === 'profile' && canManage && <ProfilePage setNotice={setNotice}/>}
-        {selectedPage === 'home' && role === 'ROLE_SUPERUSER' && <SuperuserHome onNavigate={navigate}/>}
+        {selectedPage === 'profile' && !canManage && <ProfilePage onNavigate={navigate}/>}
+        {selectedPage === 'attendance' && role === 'ROLE_ADMIN' && <AttendancePage setNotice={setNotice}/>}
+        {selectedPage === 'salarySetup' && role === 'ROLE_ADMIN' && <SalaryManagementPage setNotice={setNotice}/>}
+        {selectedPage === 'salary' && <SalarySlipsPage admin={role !== 'ROLE_EMPLOYEE'}/>}
+        {selectedPage === 'payroll' && role === 'ROLE_ADMIN' && <PayrollPage setNotice={setNotice}/>}
+        {selectedPage === 'payroll' && role === 'ROLE_SUPERUSER' && payrollReadEnabled && <PayrollReadPage/>}
+        {selectedPage === 'policies' && role === 'ROLE_ADMIN' && <PayrollPolicyPage setNotice={setNotice}/>}
+        {selectedPage === 'home' && role === 'ROLE_SUPERUSER' && <SuperuserHome onNavigate={navigate} payrollReadEnabled={payrollReadEnabled} onPayrollPermissionChange={updatePayrollReadPermission}/>}
         {selectedPage === 'home' && role === 'ROLE_ADMIN' && <AdminHome onNavigate={navigate}/>}
         {selectedPage === 'home' && role === 'ROLE_EMPLOYEE' && <EmployeeHome onNavigate={navigate}/>}
     </Shell>;
@@ -192,8 +214,8 @@ function SetupForm({onCreated, setNotice}) {
     </form>;
 }
 
-function Shell({user, role, page, onNavigate, onSignOut, children}) {
-    const links = role === 'ROLE_SUPERUSER' ? [['home', 'Overview'], ['employees', 'Employees'], ['audit', 'Audit activity']] : role === 'ROLE_ADMIN' ? [['home', 'Overview'], ['employees', 'Employees']] : [['home', 'Home'], ['profile', 'My profile']];
+function Shell({user, role, page, onNavigate, onSignOut, payrollReadEnabled, children}) {
+    const links = role === 'ROLE_SUPERUSER' ? [['home', 'Overview'], ['employees', 'Employees'], ['audit', 'Audit activity'], ...(payrollReadEnabled ? [['payroll','Payroll'],['salary','Salary slips']] : [])] : role === 'ROLE_ADMIN' ? [['home', 'Overview'], ['employees', 'Employees'], ['attendance', 'Attendance'], ['salarySetup', 'Salary setup'], ['payroll', 'Payroll'], ['policies','Statutory policies'], ['salary', 'Salary slips']] : [['home', 'Home'], ['profile', 'My profile'], ['salary', 'My Salary Slips']];
     return <div className="app-shell">
         <aside className="sidebar">
             <a href="#home" className="brand" onClick={(event) => {
@@ -224,11 +246,11 @@ function Shell({user, role, page, onNavigate, onSignOut, children}) {
 }
 
 function NavIcon({name}) {
-    const icons = {home: '⌂', employees: '◫', audit: '◷', profile: '◎'};
+    const icons = {home: '⌂', employees: '◫', audit: '◷', profile: '◎', salary: '₹', salarySetup: '◈', attendance: '▦', payroll: '▤'};
     return <span className="nav-icon" aria-hidden="true">{icons[name]}</span>;
 }
 
-function SuperuserHome({onNavigate}) {
+function SuperuserHome({onNavigate,payrollReadEnabled,onPayrollPermissionChange}) {
     const [stats, setStats] = useState(null);
     const [error, setError] = useState('');
     useEffect(() => {
@@ -257,6 +279,7 @@ function SuperuserHome({onNavigate}) {
             <div><h3>Role protection is active</h3><p>Only superusers can assign admin roles or change admin accounts.
                 Each role has its own dashboard.</p></div>
         </section>
+        <section className="panel payroll-permission-panel"><div><p className="eyebrow">Payroll security</p><h2>SUPERUSER read access</h2><p className="muted">Allow superusers to view payroll runs, salary structures, payment history, and payslips. All write actions remain ADMIN-only.</p></div><label className="permission-toggle"><input type="checkbox" checked={payrollReadEnabled} onChange={event=>onPayrollPermissionChange(event.target.checked)}/><span>{payrollReadEnabled?'Enabled':'Disabled'}</span></label></section>
     </>;
 }
 
@@ -316,40 +339,17 @@ function EmployeeHome({onNavigate}) {
     </>;
 }
 
-function ProfilePage({setNotice}) {
+function ProfilePage({onNavigate}) {
     const [profile, setProfile] = useState(null);
-    const [busy, setBusy] = useState(false);
+    const [salary, setSalary] = useState(null);
     const [error, setError] = useState('');
     useEffect(() => {
         api('/api/employees/me').then(setProfile).catch((e) => setError(e.message));
+        api('/api/v1/salary/me').then(setSalary).catch(() => setSalary({}));
     }, []);
-    const submit = async (event) => {
-        event.preventDefault();
-        const formElement = event.currentTarget;
-        const form = new FormData(formElement);
-        const body = {};
-        ['firstName', 'lastName', 'email', 'phone', 'dateOfBirth'].forEach((field) => {
-            const value = form.get(field)?.trim();
-            if (value) body[field] = value;
-        });
-        if (!Object.keys(body).length) return setNotice({
-            type: 'error', text: 'Enter at least one change before saving.'
-        });
-        setBusy(true);
-        try {
-            const saved = await api('/api/employees/me', {method: 'PATCH', body});
-            setProfile(saved);
-            setNotice({type: 'success', text: 'Your profile has been updated.'});
-            formElement.reset();
-        } catch (e) {
-            setNotice({type: 'error', text: e.message});
-        } finally {
-            setBusy(false);
-        }
-    };
     return <>
         <PageHeader eyebrow="Personal information" title="My profile"
-                    subtitle="Update your contact details. Your username and role are managed by an administrator."/>
+                    subtitle="View your employee information, assigned salary, and payslips. Contact an administrator to request a change."/>
         {error && <Notice notice={{type: 'error', text: error}}/>}
         <div className="profile-layout">
             <section className="panel profile-identity">
@@ -366,22 +366,23 @@ function ProfilePage({setNotice}) {
             </section>
             <section className="panel">
                 <div className="panel-heading">
-                    <div><p className="eyebrow">Profile details</p><h2>Contact information</h2></div>
-                    <span className="muted small-text">Fields left blank stay unchanged</span></div>
-                <form className="form-grid" onSubmit={submit}>
-                    <Field label="First name"><input name="firstName" maxLength="100"
-                                                     placeholder={profile?.firstName || 'Enter first name'}/></Field>
-                    <Field label="Last name"><input name="lastName" maxLength="100"
-                                                    placeholder={profile?.lastName || 'Enter last name'}/></Field>
-                    <Field label="Email"><input name="email" type="email"
-                                                placeholder={profile?.email || 'name@example.com'}/></Field>
-                    <Field label="Phone"><input name="phone" inputMode="numeric" pattern="[0-9]{10,15}"
-                                                placeholder={profile?.phone || '10 to 15 digits'}/></Field>
-                    <Field label="Date of birth"><input name="dateOfBirth" type="date"/></Field>
-                    <div className="form-actions">
-                        <button className="button" disabled={busy}>{busy ? 'Saving…' : 'Save profile'}</button>
-                    </div>
-                </form>
+                    <div><p className="eyebrow">Profile details</p><h2>Employee information</h2></div></div>
+                <dl className="profile-readonly-grid">
+                    <dt>First name</dt><dd>{profile?.firstName || 'Not provided'}</dd>
+                    <dt>Last name</dt><dd>{profile?.lastName || 'Not provided'}</dd>
+                    <dt>Email</dt><dd>{profile?.email || 'Not provided'}</dd>
+                    <dt>Phone</dt><dd>{profile?.phone || 'Not provided'}</dd>
+                    <dt>Date of birth</dt><dd>{profile?.dateOfBirth || 'Not provided'}</dd>
+                </dl>
+            </section>
+            <section className="panel employee-salary-panel">
+                <div className="panel-heading"><div><p className="eyebrow">Compensation</p><h2>Assigned salary</h2></div><span className="role-badge">Read only</span></div>
+                {salary?.monthlyCtc ? <>
+                    <div className="salary-summary"><div><small>Monthly CTC</small><strong>₹{Number(salary.monthlyCtc).toLocaleString('en-IN', {minimumFractionDigits: 2})}</strong></div><div><small>Annual CTC</small><strong>₹{Number(salary.annualCtc).toLocaleString('en-IN', {minimumFractionDigits: 2})}</strong></div><div><small>Effective from</small><strong>{salary.effectiveFrom}</strong></div></div>
+                    <p className="muted small-text">{salary.structureName}</p>
+                    <div className="salary-lines">{salary.components?.map((component, index) => <div className="salary-line" key={`${component.code}-${index}`}><span>{component.name}<small>{component.category.replaceAll('_', ' ').toLowerCase()}</small></span><strong>{component.percentage > 0 ? `${component.percentage}% of CTC` : `₹${Number(component.amount).toLocaleString('en-IN', {minimumFractionDigits: 2})}`}</strong></div>)}</div>
+                    <button className="button" onClick={() => onNavigate('salary')}>View salary slips</button>
+                </> : <p className="muted">A salary structure has not been assigned yet. Contact your administrator.</p>}
             </section>
         </div>
     </>;
@@ -659,12 +660,6 @@ function AuditPage() {
     </>;
 }
 
-function PageHeader({eyebrow, title, subtitle}) {
-    return <header className="page-header">
-        <div><p className="eyebrow">{eyebrow}</p><h1>{title}</h1><p className="page-subtitle">{subtitle}</p></div>
-        <div className="today-chip"><span className="today-dot"></span> EMS workspace</div>
-    </header>;
-}
 
 function Metric({label, value, icon, compact = false, onClick}) {
     const content = <>
@@ -676,15 +671,7 @@ function Metric({label, value, icon, compact = false, onClick}) {
         </button> : <article className={`metric-card ${compact ? 'compact' : ''}`}>{content}</article>;
 }
 
-function Field({label, children}) {
-    return <label className="field"><span>{label}</span>{children}</label>;
-}
 
-function Notice({notice, onClose}) {
-    return <div className={`notice ${notice.type || 'error'}`} role={notice.type === 'error' ? 'alert' : 'status'}><span
-        className="notice-mark">{notice.type === 'error' ? '!' : '✓'}</span><span>{notice.text}</span>{onClose &&
-        <button className="notice-close" aria-label="Dismiss notice" onClick={onClose}>×</button>}</div>;
-}
 
 function Loading({compact = false}) {
     return <div className={compact ? 'loading compact-loading' : 'loading'}><span

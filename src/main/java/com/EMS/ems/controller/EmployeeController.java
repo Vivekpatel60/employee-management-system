@@ -8,7 +8,9 @@ import com.EMS.ems.dto.EmployeePatchRequest;
 import com.EMS.ems.dto.EmployeeResponse;
 import com.EMS.ems.dto.PagedResponse;
 import com.EMS.ems.entity.Role;
-import com.EMS.ems.service.EmployeeService;
+import com.EMS.ems.service.EmployeeSearchCriteria;
+import com.EMS.ems.service.EmployeeQueryService;
+import com.EMS.ems.service.EmployeeCommandService;
 
 import jakarta.validation.Valid;
 
@@ -35,10 +37,15 @@ public class EmployeeController {
             "id", "username", "firstName", "lastName", "email", "phone",
             "role", "enabled", "dateOfBirth", "createdAt", "updatedAt");
 
-    private final EmployeeService employeeService;
+    private final EmployeeQueryService employeeQueries;
+    private final EmployeeCommandService employeeCommands;
 
-    public EmployeeController(EmployeeService employeeService) {
-        this.employeeService = employeeService;
+    public EmployeeController(
+            EmployeeQueryService employeeQueries,
+            EmployeeCommandService employeeCommands
+    ) {
+        this.employeeQueries = employeeQueries;
+        this.employeeCommands = employeeCommands;
     }
 
     private boolean isSuperuser(Authentication authentication) {
@@ -55,7 +62,7 @@ public class EmployeeController {
             Authentication authentication
     ) {
 
-        EmployeeResponse employee = employeeService.register(
+        EmployeeResponse employee = employeeCommands.register(
                 request,
                 isSuperuser(authentication)
         );
@@ -125,8 +132,7 @@ public class EmployeeController {
             }
         }
 
-        var employees =
-                employeeService.searchEmployees(
+        EmployeeSearchCriteria criteria = new EmployeeSearchCriteria(
                         id,
                         username,
                         firstName,
@@ -139,9 +145,9 @@ public class EmployeeController {
                         dateOfBirth,
                         birthYear,
                         dobFrom,
-                        dobTo,
-                        pageable
+                        dobTo
                 );
+        var employees = employeeQueries.searchEmployees(criteria, pageable);
 
         return ResponseEntity.ok(
                 ApiResponse.success(
@@ -187,7 +193,7 @@ public class EmployeeController {
             @PathVariable Long id
     ) {
 
-        EmployeeResponse employee = employeeService.getEmployee(id);
+        EmployeeResponse employee = employeeQueries.getEmployee(id);
 
         return ResponseEntity.ok(
                 ApiResponse.success(
@@ -204,7 +210,7 @@ public class EmployeeController {
             Authentication authentication
     ) {
 
-        EmployeeResponse employee = employeeService.getByUsername(
+        EmployeeResponse employee = employeeQueries.getByUsername(
                 authentication.getName()
         );
 
@@ -217,21 +223,6 @@ public class EmployeeController {
         );
     }
 
-    // An employee may update personal fields on their own profile only.
-    @PatchMapping("/me")
-    public ResponseEntity<ApiResponse<EmployeeResponse>> updateMyProfile(
-            @Valid @RequestBody EmployeePatchRequest request,
-            Authentication authentication
-    ) {
-        EmployeePatchRequest personalFields = new EmployeePatchRequest(
-                null, request.firstName(), request.lastName(), request.email(),
-                request.phone(), null, null, null, request.dateOfBirth());
-        EmployeeResponse updated = employeeService.patchMyProfile(
-                authentication.getName(), personalFields);
-        return ResponseEntity.ok(ApiResponse.success(
-                HttpStatus.OK.value(), "Profile updated successfully", updated));
-    }
-
     // Update employee
     @PutMapping("/{id}")
     public ResponseEntity<ApiResponse<EmployeeResponse>> updateEmployee(
@@ -240,7 +231,7 @@ public class EmployeeController {
             Authentication authentication
     ) {
 
-        EmployeeResponse updated = employeeService.update(
+        EmployeeResponse updated = employeeCommands.update(
                 id,
                 request,
                 isSuperuser(authentication)
@@ -263,7 +254,7 @@ public class EmployeeController {
             Authentication authentication
     ) {
 
-        EmployeeResponse updated = employeeService.patch(
+        EmployeeResponse updated = employeeCommands.patch(
                 id,
                 request,
                 isSuperuser(authentication)
@@ -285,7 +276,7 @@ public class EmployeeController {
             Authentication authentication
     ) {
 
-        employeeService.delete(id, isSuperuser(authentication));
+        employeeCommands.delete(id, isSuperuser(authentication));
 
         return ResponseEntity.ok(
                 ApiResponse.success(

@@ -93,16 +93,34 @@ public class SecurityConfig {
                         .requestMatchers("/api/superuser/**")
                         .hasRole("SUPERUSER")
 
+                        // The additive salary/attendance/leave endpoints have explicit
+                        // role fences so authenticated employees cannot use admin paths.
+                        .requestMatchers("/api/salary/admin/**", "/api/attendance/admin/**", "/api/leaves/admin/**")
+                        .hasRole("ADMIN")
+                        .requestMatchers("/api/salary/me/**", "/api/attendance/me/**", "/api/leaves/me/**")
+                        .hasRole("EMPLOYEE")
+
+                        .requestMatchers(HttpMethod.GET, "/api/v1/salary/me")
+                        .hasRole("EMPLOYEE")
+
+                        // Payroll remains separate from the existing employee/auth flows.
+                        // Self-service payslips resolve ownership from the authenticated user.
+                        .requestMatchers("/api/v1/payslips/my/**")
+                        .hasRole("EMPLOYEE")
+                        .requestMatchers(HttpMethod.GET,
+                                "/api/v1/salary-structures", "/api/v1/salary-revisions",
+                                "/api/v1/payroll/**", "/api/v1/payslips",
+                                "/api/v1/payslips/*/download")
+                        .hasAnyRole("ADMIN", "SUPERUSER")
+                        .requestMatchers("/api/v1/payslips/**", "/api/v1/salary-structures/**",
+                                "/api/v1/salary-revisions/**", "/api/v1/payroll/**")
+                        .hasRole("ADMIN")
+
                         .requestMatchers("/api/admin/**")
                         .hasAnyRole("ADMIN", "SUPERUSER")
 
                         .requestMatchers(
                                 HttpMethod.GET,
-                                "/api/employees/me"
-                        ).hasAnyRole("SUPERUSER", "ADMIN", "EMPLOYEE")
-
-                        .requestMatchers(
-                                HttpMethod.PATCH,
                                 "/api/employees/me"
                         ).hasAnyRole("SUPERUSER", "ADMIN", "EMPLOYEE")
 

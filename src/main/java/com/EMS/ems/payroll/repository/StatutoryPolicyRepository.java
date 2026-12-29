@@ -1,0 +1,3 @@
+package com.EMS.ems.payroll.repository;
+import com.EMS.ems.payroll.entity.StatutoryPolicy; import org.springframework.data.jpa.repository.JpaRepository; import java.time.LocalDate; import java.util.List;
+public interface StatutoryPolicyRepository extends JpaRepository<StatutoryPolicy,Long> { List<StatutoryPolicy> findByActiveTrueAndEffectiveFromLessThanEqualAndEffectiveToGreaterThanEqual(LocalDate from,LocalDate to); List<StatutoryPolicy> findByActiveTrueAndEffectiveFromLessThanEqualAndEffectiveToIsNull(LocalDate date); List<StatutoryPolicy> findByPolicyCodeIgnoreCaseAndJurisdictionCodeIgnoreCaseAndActiveTrue(String code,String jurisdiction); List<StatutoryPolicy> findAllByOrderByPolicyCodeAscJurisdictionCodeAscEffectiveFromDesc(); }

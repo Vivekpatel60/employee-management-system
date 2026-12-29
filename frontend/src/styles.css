@@ -53,6 +53,43 @@ a {
     min-height: 100vh
 }
 
+.salary-filter, .payroll-create { display:flex; align-items:end; gap:16px; margin-bottom:18px; flex-wrap:wrap }
+.salary-filter .field, .payroll-create .field { min-width:145px; margin:0 }
+.salary-slip-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(285px,1fr)); gap:16px }
+.salary-slip-card { padding:22px }
+.slip-card-top { display:flex; align-items:start; justify-content:space-between; gap:12px }
+.slip-card-top h2 { margin:5px 0 0; font-size:16px }
+.status-pill { border-radius:999px; padding:6px 10px; background:#f0f2f6; color:#526078; font-size:11px; font-weight:700; white-space:nowrap }
+.status-pill.paid { background:#e6f6ef; color:#168052 }
+.slip-amount { display:grid; gap:4px; margin:24px 0 18px }
+.slip-amount small, .slip-summary, .payroll-run small { color:var(--muted); font-size:12px }
+.slip-amount strong { font-size:26px; letter-spacing:-.04em }
+.slip-summary { display:grid; gap:7px; padding:14px 0; border-top:1px solid var(--border) }
+.slip-actions { display:flex; gap:9px; flex-wrap:wrap; margin-top:16px }
+.slip-actions .button { flex:1 }
+.button.secondary { background:#eef1f7; color:var(--ink); box-shadow:none }
+.empty-state { grid-column:1/-1; padding:28px }
+.modal-backdrop { position:fixed; inset:0; z-index:30; background:#111a2dcc; display:grid; place-items:center; padding:18px; overflow:auto }
+.slip-detail { position:relative; width:min(620px,100%); max-height:92vh; overflow:auto; padding:28px }
+.modal-close { position:absolute; right:16px; top:12px; border:0; background:none; font-size:26px; color:var(--muted) }
+.salary-lines { margin:20px 0; border-top:1px solid var(--border) }
+.salary-line, .slip-totals>div { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:11px 0; border-bottom:1px solid var(--border); font-size:13px }
+.salary-line span { display:grid; gap:3px }
+.salary-line small { color:var(--muted); text-transform:capitalize; font-size:10px }
+.salary-line strong, .slip-totals strong { white-space:nowrap }
+.slip-totals { border-top:1px solid var(--border); margin-top:18px }
+.slip-totals .net-total { font-size:16px; border-bottom:0; padding-top:16px }
+.payroll-run-list { display:grid }
+.payroll-run { display:flex; align-items:center; justify-content:space-between; gap:14px; padding:14px 0; border-top:1px solid var(--border) }
+.payroll-run>div { display:grid; gap:5px }
+.policy-form { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); align-items:end; gap:14px; margin-bottom:18px }
+.policy-form .field { margin:0 }
+.policy-row>div { min-width:0; overflow-wrap:anywhere }
+.payroll-permission-panel { display:flex; align-items:center; justify-content:space-between; gap:20px; flex-wrap:wrap }
+.payroll-permission-panel h2 { margin:4px 0 7px }
+.permission-toggle { display:flex; align-items:center; gap:10px; padding:11px 14px; background:var(--canvas); border-radius:12px; font-weight:700 }
+.permission-toggle input { width:18px; height:18px; accent-color:var(--blue) }
+
 .sidebar {
     position: fixed;
     z-index: 10;
@@ -549,6 +586,150 @@ h1 {
 
 .profile-summary {
     margin-top: 15px
+}
+
+.profile-readonly-grid {
+    display: grid;
+    grid-template-columns: minmax(110px, .6fr) minmax(0, 1fr);
+    gap: 12px 18px;
+    margin: 5px 0 0;
+    font-size: 12px
+}
+
+.profile-readonly-grid dt {
+    color: #8490a2
+}
+
+.profile-readonly-grid dd {
+    margin: 0;
+    color: #344057;
+    font-weight: 650;
+    overflow-wrap: anywhere
+}
+
+.employee-salary-panel {
+    grid-column: 1 / -1
+}
+
+.salary-summary {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin: 18px 0
+}
+
+.salary-summary > div {
+    display: grid;
+    gap: 7px;
+    padding: 14px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: #fafbfe
+}
+
+.salary-summary small {
+    color: var(--muted);
+    font-size: 11px
+}
+
+.salary-summary strong {
+    color: var(--ink);
+    font-size: 17px
+}
+
+.salary-management-grid,
+.attendance-layout {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 15px;
+    margin-bottom: 16px
+}
+
+.salary-history-panel {
+    min-width: 0
+}
+
+.attendance-toolbar {
+    display: grid;
+    grid-template-columns: minmax(100px, .55fr) minmax(140px, .8fr) minmax(220px, 1.5fr) auto;
+    align-items: end;
+    gap: 14px;
+    margin-bottom: 15px
+}
+
+.attendance-toolbar .field,
+.attendance-mark-form .field {
+    margin-bottom: 0
+}
+
+.attendance-counts {
+    display: flex;
+    gap: 13px;
+    padding-bottom: 11px;
+    color: var(--muted);
+    font-size: 11px
+}
+
+.attendance-counts strong {
+    color: var(--ink)
+}
+
+.attendance-mark-form {
+    display: grid;
+    grid-template-columns: minmax(120px, .8fr) minmax(120px, .7fr) minmax(160px, 1fr) auto;
+    align-items: end;
+    gap: 10px;
+    margin-bottom: 17px
+}
+
+.attendance-mark-form .button {
+    margin-bottom: 14px
+}
+
+.attendance-calendar-panel {
+    max-height: 760px;
+    overflow: auto
+}
+
+.calendar-day-list {
+    display: grid;
+    gap: 5px
+}
+
+.calendar-day {
+    display: grid;
+    grid-template-columns: 36px 24px minmax(0, 1fr);
+    align-items: center;
+    gap: 9px;
+    padding: 5px 8px;
+    border-bottom: 1px solid #f0f2f6;
+    color: #556177;
+    font-size: 11px
+}
+
+.calendar-day input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--blue)
+}
+
+.calendar-day input[type="text"],
+.calendar-day input:not([type]) {
+    width: 100%;
+    min-width: 0;
+    padding: 5px 7px;
+    border: 1px solid transparent;
+    border-radius: 5px;
+    outline: none;
+    background: transparent;
+    color: #556177;
+    font-size: 11px
+}
+
+.calendar-day input:focus {
+    border-color: #dce2ec;
+    background: white
 }
 
 .profile-layout {
@@ -1193,6 +1374,7 @@ tbody tr:last-child td {
 
     .side-nav {
         display: flex;
+        flex-wrap: wrap;
         gap: 3px
     }
 
@@ -1257,6 +1439,31 @@ tbody tr:last-child td {
 
     .directory-layout, .profile-layout {
         grid-template-columns:1fr
+    }
+
+    .salary-management-grid,
+    .attendance-layout {
+        grid-template-columns: 1fr
+    }
+
+    .attendance-toolbar {
+        grid-template-columns: 1fr 1fr
+    }
+
+    .attendance-toolbar .field:nth-child(3) {
+        grid-column: 1 / -1
+    }
+
+    .attendance-mark-form {
+        grid-template-columns: 1fr 1fr
+    }
+
+    .attendance-mark-form .field:nth-child(3) {
+        grid-column: 1 / -1
+    }
+
+    .salary-summary {
+        grid-template-columns: 1fr
     }
 
     .create-panel {

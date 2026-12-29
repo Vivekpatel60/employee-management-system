@@ -351,7 +351,7 @@ public class ApiExceptionHandler {
     public ResponseEntity<ApiResponse<Void>> handleGeneralException(
             Exception exception) {
         recordExceptionForAudit(exception);
-        logger.error("Unexpected application error");
+        logger.error("Unexpected application error | Trace ID: {}", MDC.get("traceId"), exception);
 
         return errorResponse(
                 HttpStatus.INTERNAL_SERVER_ERROR,

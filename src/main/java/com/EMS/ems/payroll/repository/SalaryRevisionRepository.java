@@ -1,0 +1,3 @@
+package com.EMS.ems.payroll.repository;
+import com.EMS.ems.entity.Employee; import com.EMS.ems.payroll.entity.SalaryRevision; import org.springframework.data.jpa.repository.JpaRepository; import java.time.LocalDate; import java.util.*;
+public interface SalaryRevisionRepository extends JpaRepository<SalaryRevision,Long> { List<SalaryRevision> findByEmployeeOrderByEffectiveFromDesc(Employee employee); Optional<SalaryRevision> findFirstByEmployeeAndEffectiveFromLessThanEqualAndEffectiveToIsNullOrderByEffectiveFromDesc(Employee employee,LocalDate date); Optional<SalaryRevision> findFirstByEmployeeAndEffectiveFromLessThanEqualAndEffectiveToGreaterThanEqualOrderByEffectiveFromDesc(Employee employee,LocalDate from,LocalDate to); }

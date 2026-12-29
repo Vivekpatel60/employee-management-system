@@ -1,0 +1,647 @@
+﻿diff --git a/src/main/java/com/dhyey/ems/controller/EmployeeController.java b/src/main/java/com/EMS/ems/controller/EmployeeController.java
+similarity index 59%
+rename from src/main/java/com/dhyey/ems/controller/EmployeeController.java
+rename to src/main/java/com/EMS/ems/controller/EmployeeController.java
+index 3c926bf..76a8ba6 100644
+--- a/src/main/java/com/dhyey/ems/controller/EmployeeController.java
++++ b/src/main/java/com/EMS/ems/controller/EmployeeController.java
+@@ -1,11 +1,12 @@
+ 
+-package com.dhyey.ems.controller;
++package com.EMS.ems.controller;
+ 
+-import com.dhyey.ems.dto.ApiResponse;
+-import com.dhyey.ems.dto.EmployeeRequest;
+-import com.dhyey.ems.dto.EmployeeResponse;
+-import com.dhyey.ems.entity.Role;
+-import com.dhyey.ems.service.EmployeeService;
++import com.EMS.ems.dto.ApiResponse;
++import com.EMS.ems.dto.EmployeeRequest;
++import com.EMS.ems.dto.EmployeeUpdateRequest;
++import com.EMS.ems.dto.EmployeeResponse;
++import com.EMS.ems.entity.Role;
++import com.EMS.ems.service.EmployeeService;
+ 
+ import jakarta.validation.Valid;
+ 
+@@ -16,7 +17,10 @@ import org.springframework.security.core.Authentication;
+ import org.springframework.web.bind.annotation.*;
+ 
+ import java.time.LocalDate;
++import java.time.format.DateTimeParseException;
++import java.util.Locale;
+ import java.util.List;
++import java.util.Map;
+ 
+ @RestController
+ @RequestMapping("/api/employees")
+@@ -59,20 +63,33 @@ public class EmployeeController {
+     // Get all employees + advanced search
+     @GetMapping
+     public ResponseEntity<ApiResponse<List<EmployeeResponse>>> getAllEmployees(
+-            @RequestParam(required = false) Long id,
+-            @RequestParam(required = false) String username,
+-            @RequestParam(required = false) String firstName,
+-            @RequestParam(required = false) String lastName,
+-            @RequestParam(required = false) String email,
+-            @RequestParam(required = false) String phone,
+-            @RequestParam(required = false) Role role,
+-            @RequestParam(required = false) Boolean enabled,
+-            @RequestParam(required = false) String keyword,
+-            @RequestParam(required = false) LocalDate dateOfBirth,
+-            @RequestParam(required = false) Integer birthYear,
+-            @RequestParam(required = false) LocalDate dobFrom,
+-            @RequestParam(required = false) LocalDate dobTo
++            @RequestParam Map<String, String> query
+     ) {
++        // Query parameter names are matched without regard to case. This also
++        // makes `firstname` equivalent to the documented `firstName` spelling.
++        Long id = parse(query, "id", Long::valueOf);
++        String username = value(query, "username");
++        String firstName = value(query, "firstname");
++        String lastName = value(query, "lastname");
++        String email = value(query, "email");
++        String phone = value(query, "phone");
++        String role = value(query, "role");
++        Boolean enabled = parse(query, "enabled", EmployeeController::parseBoolean);
++        String keyword = value(query, "keyword");
++        LocalDate dateOfBirth = parse(query, "dateofbirth", LocalDate::parse);
++        Integer birthYear = parse(query, "birthyear", Integer::valueOf);
++        LocalDate dobFrom = parse(query, "dobfrom", LocalDate::parse);
++        LocalDate dobTo = parse(query, "dobto", LocalDate::parse);
++
++        Role parsedRole = null;
++        if (role != null && !role.isBlank()) {
++            try {
++                parsedRole = Role.valueOf(role.trim().toUpperCase(Locale.ROOT));
++            } catch (IllegalArgumentException exception) {
++                throw new com.EMS.ems.exception.BusinessRuleViolationException(
++                        "Unsupported role filter.");
++            }
++        }
+ 
+         List<EmployeeResponse> employees =
+                 employeeService.searchEmployees(
+@@ -82,7 +99,7 @@ public class EmployeeController {
+                         lastName,
+                         email,
+                         phone,
+-                        role,
++                        parsedRole,
+                         enabled,
+                         keyword,
+                         dateOfBirth,
+@@ -100,6 +117,35 @@ public class EmployeeController {
+         );
+     }
+ 
++    private static String value(Map<String, String> query, String name) {
++        return query.entrySet().stream()
++                .filter(entry -> entry.getKey().equalsIgnoreCase(name))
++                .map(Map.Entry::getValue)
++                .findFirst()
++                .orElse(null);
++    }
++
++    private static <T> T parse(
++            Map<String, String> query,
++            String name,
++            java.util.function.Function<String, T> parser
++    ) {
++        String raw = value(query, name);
++        if (raw == null || raw.isBlank()) return null;
++        try {
++            return parser.apply(raw.trim());
++        } catch (IllegalArgumentException | DateTimeParseException exception) {
++            throw new com.EMS.ems.exception.BusinessRuleViolationException(
++                    "Invalid value for filter '" + name + "'.");
++        }
++    }
++
++    private static Boolean parseBoolean(String value) {
++        if ("true".equalsIgnoreCase(value)) return true;
++        if ("false".equalsIgnoreCase(value)) return false;
++        throw new IllegalArgumentException("Expected true or false");
++    }
++
+     // Get employee by ID
+     @GetMapping("/{id}")
+     public ResponseEntity<ApiResponse<EmployeeResponse>> getEmployee(
+@@ -140,7 +186,7 @@ public class EmployeeController {
+     @PutMapping("/{id}")
+     public ResponseEntity<ApiResponse<EmployeeResponse>> updateEmployee(
+             @PathVariable Long id,
+-            @Valid @RequestBody EmployeeRequest request,
++            @Valid @RequestBody EmployeeUpdateRequest request,
+             Authentication authentication
+     ) {
+ 
+diff --git a/src/main/java/com/dhyey/ems/exception/ApiExceptionHandler.java b/src/main/java/com/EMS/ems/exception/ApiExceptionHandler.java
+similarity index 79%
+rename from src/main/java/com/dhyey/ems/exception/ApiExceptionHandler.java
+rename to src/main/java/com/EMS/ems/exception/ApiExceptionHandler.java
+index f3490c8..4ab2916 100644
+--- a/src/main/java/com/dhyey/ems/exception/ApiExceptionHandler.java
++++ b/src/main/java/com/EMS/ems/exception/ApiExceptionHandler.java
+@@ -1,7 +1,8 @@
+ 
+-package com.dhyey.ems.exception;
++package com.EMS.ems.exception;
+ 
+-import com.dhyey.ems.dto.ApiResponse;
++import com.EMS.ems.dto.ApiResponse;
++import com.EMS.ems.logging.RequestErrorContext;
+ 
+ import java.io.IOException;
+ import java.net.ConnectException;
+@@ -30,6 +31,8 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
+ 
+ import org.springframework.web.bind.annotation.ExceptionHandler;
+ import org.springframework.web.bind.annotation.RestControllerAdvice;
++import org.springframework.web.servlet.resource.NoResourceFoundException;
++import org.springframework.web.HttpRequestMethodNotSupportedException;
+ 
+ @RestControllerAdvice
+ public class ApiExceptionHandler {
+@@ -46,11 +49,7 @@ public class ApiExceptionHandler {
+     public ResponseEntity<ApiResponse<Void>> handleEmployeeNotFound(
+             EmployeeNotFoundException exception) {
+         recordExceptionForAudit(exception);
+-        logger.warn(
+-                "Employee not found | Trace ID: {} | Reason: {}",
+-                MDC.get("traceId"),
+-                exception.getMessage()
+-        );
++        logger.warn("Employee lookup failed");
+ 
+         return errorResponse(
+                 HttpStatus.NOT_FOUND,
+@@ -63,11 +62,7 @@ public class ApiExceptionHandler {
+     public ResponseEntity<ApiResponse<Void>> handleDuplicateEmployeeData(
+             DuplicateEmployeeDataException exception) {
+         recordExceptionForAudit(exception);
+-        logger.warn(
+-                "Duplicate employee data | Trace ID: {} | Reason: {}",
+-                MDC.get("traceId"),
+-                exception.getMessage()
+-        );
++        logger.warn("Duplicate employee data rejected");
+ 
+         return errorResponse(
+                 HttpStatus.CONFLICT,
+@@ -80,11 +75,7 @@ public class ApiExceptionHandler {
+     public ResponseEntity<ApiResponse<Void>> handleBusinessRuleViolation(
+             BusinessRuleViolationException exception) {
+         recordExceptionForAudit(exception);
+-        logger.warn(
+-                "Business rule violation | Trace ID: {} | Reason: {}",
+-                MDC.get("traceId"),
+-                exception.getMessage()
+-        );
++        logger.warn("Business rule validation failed");
+ 
+         return errorResponse(
+                 HttpStatus.BAD_REQUEST,
+@@ -129,15 +120,11 @@ public class ApiExceptionHandler {
+     public ResponseEntity<ApiResponse<Void>> handleMissingParameter(
+             MissingServletRequestParameterException exception) {
+         recordExceptionForAudit(exception);
+-        logger.warn(
+-                "Missing request parameter | Trace ID: {} | Reason: {}",
+-                MDC.get("traceId"),
+-                exception.getMessage()
+-        );
++        logger.warn("Required request parameter is missing");
+ 
+         return errorResponse(
+                 HttpStatus.BAD_REQUEST,
+-                exception.getMessage()
++                "A required request parameter is missing."
+         );
+     }
+ 
+@@ -183,11 +170,7 @@ public class ApiExceptionHandler {
+     public ResponseEntity<ApiResponse<Void>> handleFileAccessDenied(
+             AccessDeniedException exception) {
+         recordExceptionForAudit(exception);
+-        logger.error(
+-                "File access denied | Trace ID: {}",
+-                MDC.get("traceId"),
+-                exception
+-        );
++        logger.error("File access denied");
+ 
+         return errorResponse(
+                 HttpStatus.INTERNAL_SERVER_ERROR,
+@@ -216,11 +199,7 @@ public class ApiExceptionHandler {
+ 
+         if (diskFull) {
+ 
+-            logger.error(
+-                    "Disk storage exhausted | Trace ID: {}",
+-                    MDC.get("traceId"),
+-                    exception
+-            );
++            logger.error("Disk storage exhausted");
+ 
+             return errorResponse(
+                     HttpStatus.INSUFFICIENT_STORAGE,
+@@ -228,12 +207,7 @@ public class ApiExceptionHandler {
+             );
+         }
+ 
+-        logger.error(
+-                "File system error | Trace ID: {} | Reason: {}",
+-                MDC.get("traceId"),
+-                exception.getMessage(),
+-                exception
+-        );
++        logger.error("File system operation failed");
+ 
+         return errorResponse(
+                 HttpStatus.INTERNAL_SERVER_ERROR,
+@@ -252,11 +226,7 @@ public class ApiExceptionHandler {
+     public ResponseEntity<ApiResponse<Void>> handleSocketTimeout(
+             SocketTimeoutException exception) {
+         recordExceptionForAudit(exception);
+-        logger.error(
+-                "Network timeout | Trace ID: {}",
+-                MDC.get("traceId"),
+-                exception
+-        );
++        logger.error("Network operation timed out");
+ 
+         return errorResponse(
+                 HttpStatus.GATEWAY_TIMEOUT,
+@@ -269,11 +239,7 @@ public class ApiExceptionHandler {
+     public ResponseEntity<ApiResponse<Void>> handleConnectionFailure(
+             ConnectException exception) {
+         recordExceptionForAudit(exception);
+-        logger.error(
+-                "Connection failure | Trace ID: {}",
+-                MDC.get("traceId"),
+-                exception
+-        );
++        logger.error("External connection failed");
+ 
+         return errorResponse(
+                 HttpStatus.SERVICE_UNAVAILABLE,
+@@ -282,35 +248,36 @@ public class ApiExceptionHandler {
+     }
+     private void recordExceptionForAudit(Exception exception) {
+ 
++        String location = errorLocation(exception);
++        MDC.put("errorName", exception.getClass().getSimpleName());
++        MDC.put("errorLocation", location);
++
+         ServletRequestAttributes attributes =
+                 (ServletRequestAttributes)
+                         RequestContextHolder.getRequestAttributes();
+ 
+         if (attributes != null) {
+-            attributes.getRequest().setAttribute(
+-                    "auditErrorType",
+-                    exception.getClass().getSimpleName()
+-            );
+-
+-            attributes.getRequest().setAttribute(
+-                    "auditErrorMessage",
+-                    exception.getMessage() == null
+-                            ? "No exception message available."
+-                            : exception.getMessage()
+-            );
++            RequestErrorContext.set(attributes.getRequest(),
++                    exception.getClass().getSimpleName(),
++                    "Request failed; use the traceId to correlate with server diagnostics.",
++                    location);
+         }
+     }
++
++    private static String errorLocation(Exception exception) {
++        return java.util.Arrays.stream(exception.getStackTrace())
++                .filter(frame -> frame.getClassName().startsWith("com.EMS.ems."))
++                .findFirst()
++                .map(frame -> frame.getClassName() + "." + frame.getMethodName()
++                        + ":" + frame.getLineNumber())
++                .orElse(exception.getClass().getName());
++    }
+     // Device and general input/output failure - HTTP 503
+     @ExceptionHandler(IOException.class)
+     public ResponseEntity<ApiResponse<Void>> handleIOException(
+             IOException exception) {
+         recordExceptionForAudit(exception);
+-        logger.error(
+-                "Device or I/O failure | Trace ID: {} | Reason: {}",
+-                MDC.get("traceId"),
+-                exception.getMessage(),
+-                exception
+-        );
++        logger.error("Device or I/O operation failed");
+ 
+         return errorResponse(
+                 HttpStatus.SERVICE_UNAVAILABLE,
+@@ -327,11 +294,7 @@ public class ApiExceptionHandler {
+     public ResponseEntity<ApiResponse<Void>> handleDatabaseIntegrity(
+             DataIntegrityViolationException exception) {
+         recordExceptionForAudit(exception);
+-        logger.error(
+-                "Database integrity violation | Trace ID: {}",
+-                MDC.get("traceId"),
+-                exception
+-        );
++        logger.error("Database integrity violation");
+ 
+         return errorResponse(
+                 HttpStatus.CONFLICT,
+@@ -344,11 +307,7 @@ public class ApiExceptionHandler {
+     public ResponseEntity<ApiResponse<Void>> handleDatabaseUnavailable(
+             DataAccessResourceFailureException exception) {
+         recordExceptionForAudit(exception);
+-        logger.error(
+-                "Database unavailable | Trace ID: {}",
+-                MDC.get("traceId"),
+-                exception
+-        );
++        logger.error("Database unavailable");
+ 
+         return errorResponse(
+                 HttpStatus.SERVICE_UNAVAILABLE,
+@@ -361,11 +320,7 @@ public class ApiExceptionHandler {
+     public ResponseEntity<ApiResponse<Void>> handleDatabaseError(
+             DataAccessException exception) {
+         recordExceptionForAudit(exception);
+-        logger.error(
+-                "Database operation failed | Trace ID: {}",
+-                MDC.get("traceId"),
+-                exception
+-        );
++        logger.error("Database operation failed");
+ 
+         return errorResponse(
+                 HttpStatus.INTERNAL_SERVER_ERROR,
+@@ -377,17 +332,30 @@ public class ApiExceptionHandler {
+     // GLOBAL EXCEPTION HANDLER
+     // ==========================================
+ 
++    @ExceptionHandler(NoResourceFoundException.class)
++    public ResponseEntity<ApiResponse<Void>> handleRouteNotFound(
++            NoResourceFoundException exception) {
++        recordExceptionForAudit(exception);
++        logger.warn("API route not found method={} resource={}",
++                exception.getHttpMethod(), exception.getResourcePath());
++        return errorResponse(HttpStatus.NOT_FOUND, "API endpoint not found.");
++    }
++
++    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
++    public ResponseEntity<ApiResponse<Void>> handleMethodNotAllowed(
++            HttpRequestMethodNotSupportedException exception) {
++        recordExceptionForAudit(exception);
++        logger.warn("HTTP method not allowed method={}", exception.getMethod());
++        return errorResponse(HttpStatus.METHOD_NOT_ALLOWED,
++                "HTTP method is not supported for this endpoint.");
++    }
++
+     // Unexpected errors - HTTP 500
+     @ExceptionHandler(Exception.class)
+     public ResponseEntity<ApiResponse<Void>> handleGeneralException(
+             Exception exception) {
+         recordExceptionForAudit(exception);
+-        logger.error(
+-                "Unexpected application error | Trace ID: {} | Exception: {}",
+-                MDC.get("traceId"),
+-                exception.getMessage(),
+-                exception
+-        );
++        logger.error("Unexpected application error");
+ 
+         return errorResponse(
+                 HttpStatus.INTERNAL_SERVER_ERROR,
+diff --git a/src/main/java/com/dhyey/ems/service/AuthService.java b/src/main/java/com/EMS/ems/service/AuthService.java
+similarity index 89%
+rename from src/main/java/com/dhyey/ems/service/AuthService.java
+rename to src/main/java/com/EMS/ems/service/AuthService.java
+index b9ca988..3f399a9 100644
+--- a/src/main/java/com/dhyey/ems/service/AuthService.java
++++ b/src/main/java/com/EMS/ems/service/AuthService.java
+@@ -1,10 +1,10 @@
+ 
+-package com.dhyey.ems.service;
++package com.EMS.ems.service;
+ 
+-import com.dhyey.ems.dto.LoginRequest;
+-import com.dhyey.ems.dto.LoginResponse;
+-import com.dhyey.ems.entity.Employee;
+-import com.dhyey.ems.repository.EmployeeRepository;
++import com.EMS.ems.dto.LoginRequest;
++import com.EMS.ems.dto.LoginResponse;
++import com.EMS.ems.entity.Employee;
++import com.EMS.ems.repository.EmployeeRepository;
+ 
+ import org.springframework.security.crypto.password.PasswordEncoder;
+ import org.springframework.stereotype.Service;
+diff --git a/src/main/java/com/dhyey/ems/service/EmployeeService.java b/src/main/java/com/EMS/ems/service/EmployeeService.java
+similarity index 79%
+rename from src/main/java/com/dhyey/ems/service/EmployeeService.java
+rename to src/main/java/com/EMS/ems/service/EmployeeService.java
+index 1c89945..2cc7205 100644
+--- a/src/main/java/com/dhyey/ems/service/EmployeeService.java
++++ b/src/main/java/com/EMS/ems/service/EmployeeService.java
+@@ -1,9 +1,10 @@
+ 
+-package com.dhyey.ems.service;
++package com.EMS.ems.service;
+ 
+-import com.dhyey.ems.dto.EmployeeRequest;
+-import com.dhyey.ems.dto.EmployeeResponse;
+-import com.dhyey.ems.entity.Role;
++import com.EMS.ems.dto.EmployeeRequest;
++import com.EMS.ems.dto.EmployeeUpdateRequest;
++import com.EMS.ems.dto.EmployeeResponse;
++import com.EMS.ems.entity.Role;
+ 
+ import java.time.LocalDate;
+ import java.util.List;
+@@ -39,7 +40,7 @@ public interface EmployeeService {
+ 
+     EmployeeResponse update(
+             Long id,
+-            EmployeeRequest request,
++            EmployeeUpdateRequest request,
+             boolean superuser
+     );
+ 
+diff --git a/src/main/java/com/dhyey/ems/service/EmployeeServiceImpl.java b/src/main/java/com/EMS/ems/service/EmployeeServiceImpl.java
+similarity index 90%
+rename from src/main/java/com/dhyey/ems/service/EmployeeServiceImpl.java
+rename to src/main/java/com/EMS/ems/service/EmployeeServiceImpl.java
+index 420d325..db2bb0a 100644
+--- a/src/main/java/com/dhyey/ems/service/EmployeeServiceImpl.java
++++ b/src/main/java/com/EMS/ems/service/EmployeeServiceImpl.java
+@@ -1,17 +1,18 @@
+ 
+-package com.dhyey.ems.service;
++package com.EMS.ems.service;
+ 
+-import com.dhyey.ems.dto.EmployeeRequest;
+-import com.dhyey.ems.dto.EmployeeResponse;
++import com.EMS.ems.dto.EmployeeRequest;
++import com.EMS.ems.dto.EmployeeUpdateRequest;
++import com.EMS.ems.dto.EmployeeResponse;
+ 
+-import com.dhyey.ems.entity.Employee;
+-import com.dhyey.ems.entity.Role;
++import com.EMS.ems.entity.Employee;
++import com.EMS.ems.entity.Role;
+ 
+-import com.dhyey.ems.exception.BusinessRuleViolationException;
+-import com.dhyey.ems.exception.DuplicateEmployeeDataException;
+-import com.dhyey.ems.exception.EmployeeNotFoundException;
++import com.EMS.ems.exception.BusinessRuleViolationException;
++import com.EMS.ems.exception.DuplicateEmployeeDataException;
++import com.EMS.ems.exception.EmployeeNotFoundException;
+ 
+-import com.dhyey.ems.repository.EmployeeRepository;
++import com.EMS.ems.repository.EmployeeRepository;
+ 
+ import org.springframework.data.jpa.domain.Specification;
+ import org.springframework.security.crypto.password.PasswordEncoder;
+@@ -221,29 +222,29 @@ public class EmployeeServiceImpl implements EmployeeService {
+ 
+             if (normalizedKeyword != null) {
+ 
+-                String pattern = "%" + normalizedKeyword + "%";
++                String pattern = "%" + escapeLike(normalizedKeyword) + "%";
+ 
+                 predicates.add(
+                         cb.or(
+                                 cb.like(
+                                         cb.lower(root.get("username")),
+-                                        pattern
++                                        pattern, '\\'
+                                 ),
+                                 cb.like(
+                                         cb.lower(root.get("firstName")),
+-                                        pattern
++                                        pattern, '\\'
+                                 ),
+                                 cb.like(
+                                         cb.lower(root.get("lastName")),
+-                                        pattern
++                                        pattern, '\\'
+                                 ),
+                                 cb.like(
+                                         cb.lower(root.get("email")),
+-                                        pattern
++                                        pattern, '\\'
+                                 ),
+                                 cb.like(
+                                         cb.lower(root.get("phone")),
+-                                        pattern
++                                        pattern, '\\'
+                                 )
+                         )
+                 );
+@@ -278,7 +279,8 @@ public class EmployeeServiceImpl implements EmployeeService {
+             predicates.add(
+                     cb.like(
+                             cb.lower(root.get(field)),
+-                            "%" + normalized + "%"
++                            "%" + escapeLike(normalized) + "%",
++                            '\\'
+                     )
+             );
+         }
+@@ -294,6 +296,12 @@ public class EmployeeServiceImpl implements EmployeeService {
+         return value.trim().toLowerCase(Locale.ROOT);
+     }
+ 
++    private static String escapeLike(String value) {
++        return value.replace("\\", "\\\\")
++                .replace("%", "\\%")
++                .replace("_", "\\_");
++    }
++
+     @Override
+     public EmployeeResponse getEmployee(Long id) {
+ 
+@@ -321,7 +329,7 @@ public class EmployeeServiceImpl implements EmployeeService {
+     @Transactional
+     public EmployeeResponse update(
+             Long id,
+-            EmployeeRequest request,
++            EmployeeUpdateRequest request,
+             boolean superuser
+     ) {
+ 
+@@ -375,9 +383,9 @@ public class EmployeeServiceImpl implements EmployeeService {
+         employee.setPhone(request.phone());
+         employee.setDateOfBirth(request.dateOfBirth());
+ 
+-        employee.setPasswordHash(
+-                passwordEncoder.encode(request.password())
+-        );
++        if (request.password() != null) {
++            employee.setPasswordHash(passwordEncoder.encode(request.password()));
++        }
+ 
+         employee.setRole(role);
+ 
+diff --git a/src/main/java/com/dhyey/ems/service/JwtService.java b/src/main/java/com/EMS/ems/service/JwtService.java
+similarity index 98%
+rename from src/main/java/com/dhyey/ems/service/JwtService.java
+rename to src/main/java/com/EMS/ems/service/JwtService.java
+index db0f1d2..c6778f1 100644
+--- a/src/main/java/com/dhyey/ems/service/JwtService.java
++++ b/src/main/java/com/EMS/ems/service/JwtService.java
+@@ -1,5 +1,5 @@
+ 
+-    package com.dhyey.ems.service;
++    package com.EMS.ems.service;
+ 
+     import io.jsonwebtoken.Claims;
+     import io.jsonwebtoken.Jwts;
+diff --git a/src/main/java/com/dhyey/ems/service/SetupService.java b/src/main/java/com/EMS/ems/service/SetupService.java
+similarity index 89%
+rename from src/main/java/com/dhyey/ems/service/SetupService.java
+rename to src/main/java/com/EMS/ems/service/SetupService.java
+index b76e843..b65f137 100644
+--- a/src/main/java/com/dhyey/ems/service/SetupService.java
++++ b/src/main/java/com/EMS/ems/service/SetupService.java
+@@ -1,12 +1,12 @@
+ 
+-package com.dhyey.ems.service;
++package com.EMS.ems.service;
+ 
+-import com.dhyey.ems.entity.Employee;
+-import com.dhyey.ems.entity.Role;
+-import com.dhyey.ems.entity.SystemConfiguration;
++import com.EMS.ems.entity.Employee;
++import com.EMS.ems.entity.Role;
++import com.EMS.ems.entity.SystemConfiguration;
+ 
+-import com.dhyey.ems.repository.EmployeeRepository;
+-import com.dhyey.ems.repository.SystemConfigurationRepository;
++import com.EMS.ems.repository.EmployeeRepository;
++import com.EMS.ems.repository.SystemConfigurationRepository;
+ 
+ import org.springframework.security.crypto.password.PasswordEncoder;
+ import org.springframework.stereotype.Service;
+diff --git a/src/main/java/com/dhyey/ems/service/UserDetailsServiceImpl.java b/src/main/java/com/EMS/ems/service/UserDetailsServiceImpl.java
+similarity index 91%
+rename from src/main/java/com/dhyey/ems/service/UserDetailsServiceImpl.java
+rename to src/main/java/com/EMS/ems/service/UserDetailsServiceImpl.java
+index ca7ee3f..d4a5b8a 100644
+--- a/src/main/java/com/dhyey/ems/service/UserDetailsServiceImpl.java
++++ b/src/main/java/com/EMS/ems/service/UserDetailsServiceImpl.java
+@@ -1,8 +1,8 @@
+ 
+-package com.dhyey.ems.service;
++package com.EMS.ems.service;
+ 
+-import com.dhyey.ems.entity.Employee;
+-import com.dhyey.ems.repository.EmployeeRepository;
++import com.EMS.ems.entity.Employee;
++import com.EMS.ems.repository.EmployeeRepository;
+ 
+ import org.springframework.security.core.userdetails.User;
+ import org.springframework.security.core.userdetails.UserDetails;
