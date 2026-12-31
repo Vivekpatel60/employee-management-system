@@ -49,6 +49,10 @@ a {
     text-decoration: none
 }
 
+.muted {
+    color: var(--muted)
+}
+
 .app-shell {
     min-height: 100vh
 }
@@ -87,6 +91,10 @@ a {
 .policy-row>div { min-width:0; overflow-wrap:anywhere }
 .payroll-permission-panel { display:flex; align-items:center; justify-content:space-between; gap:20px; flex-wrap:wrap }
 .payroll-permission-panel h2 { margin:4px 0 7px }
+.payroll-review { margin-top:16px }
+.payroll-review-head { display:flex; align-items:center; justify-content:space-between; gap:15px; margin-bottom:16px; flex-wrap:wrap }
+.payroll-review-head h2 { margin:0; font-size:18px }
+.payroll-review-head .eyebrow { margin-bottom:5px }
 .permission-toggle { display:flex; align-items:center; gap:10px; padding:11px 14px; background:var(--canvas); border-radius:12px; font-weight:700 }
 .permission-toggle input { width:18px; height:18px; accent-color:var(--blue) }
 
@@ -183,7 +191,7 @@ a {
 
 .side-bottom {
     margin-top: auto;
-    padding: 16px 7px 0;
+    padding: 14px 4px 4px;
     border-top: 1px solid #ffffff16
 }
 
@@ -191,12 +199,16 @@ a {
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 7px 3px 17px
+    min-width: 0;
+    padding: 10px 8px;
+    border-radius: 10px;
+    background: #ffffff0d
 }
 
 .avatar {
     width: 34px;
     height: 34px;
+    flex: none;
     display: grid;
     place-items: center;
     border-radius: 50%;
@@ -207,28 +219,38 @@ a {
 
 .user-mini-text {
     min-width: 0;
+    flex: 1;
     display: grid;
-    gap: 2px
+    gap: 3px
 }
 
 .user-mini-text strong {
     overflow: hidden;
     color: #fff;
     font-size: 12px;
+    white-space: nowrap;
     text-overflow: ellipsis
 }
 
-.user-mini-text small {
+.user-mini-text small,
+.user-role-line {
+    overflow: hidden;
     color: #91a0b9;
-    font-size: 11px
+    font-size: 11px;
+    line-height: 1.3;
+    white-space: nowrap;
+    text-overflow: ellipsis
 }
 
 .signout {
     width: 100%;
     display: flex;
     justify-content: space-between;
-    padding: 11px 5px;
+    align-items: center;
+    margin-top: 8px;
+    padding: 11px 8px;
     border: 0;
+    border-radius: 8px;
     background: transparent;
     color: #b5bfd1;
     font-size: 12px;
@@ -646,6 +668,11 @@ h1 {
     margin-bottom: 16px
 }
 
+.salary-management-grid > .panel,
+.attendance-layout > .panel {
+    min-width: 0
+}
+
 .salary-history-panel {
     min-width: 0
 }
@@ -676,15 +703,30 @@ h1 {
 }
 
 .attendance-mark-form {
-    display: grid;
-    grid-template-columns: minmax(120px, .8fr) minmax(120px, .7fr) minmax(160px, 1fr) auto;
-    align-items: end;
-    gap: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
     margin-bottom: 17px
 }
 
-.attendance-mark-form .button {
-    margin-bottom: 14px
+.attendance-mark-fields {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    align-items: end;
+    gap: 10px 12px
+}
+
+.attendance-mark-fields .field {
+    margin-bottom: 0
+}
+
+.attendance-save {
+    width: auto;
+    min-width: 160px;
+    white-space: nowrap;
+    flex: none
 }
 
 .attendance-calendar-panel {
@@ -1454,12 +1496,16 @@ tbody tr:last-child td {
         grid-column: 1 / -1
     }
 
-    .attendance-mark-form {
+    .attendance-mark-fields {
         grid-template-columns: 1fr 1fr
     }
 
-    .attendance-mark-form .field:nth-child(3) {
+    .attendance-mark-fields .field:nth-child(3) {
         grid-column: 1 / -1
+    }
+
+    .attendance-save {
+        width: 100%
     }
 
     .salary-summary {

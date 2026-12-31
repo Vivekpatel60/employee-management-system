@@ -1,5 +1,6 @@
 import {useEffect, useState} from 'react';
 import {api} from './api.js';
+import {PageHeader, Field, Notice} from './ui.jsx';
 
 const today = new Date().toISOString().slice(0, 10);
 const money = value => `₹${Number(value || 0).toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
@@ -120,7 +121,3 @@ export default function SalaryManagementPage({setNotice}) {
         </section>
     </>;
 }
-
-function Field({label, children}) { return <label className="field">{label}{children}</label>; }
-function PageHeader({eyebrow, title, subtitle}) { return <header className="page-header"><div><p className="eyebrow">{eyebrow}</p><h1>{title}</h1><p className="page-subtitle">{subtitle}</p></div></header>; }
-function Notice({notice}) { return <div className={`notice ${notice.type === 'error' ? 'error' : ''}`} role="status">{notice.text}</div>; }

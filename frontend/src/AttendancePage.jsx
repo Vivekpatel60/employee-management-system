@@ -1,5 +1,6 @@
 import {useEffect, useMemo, useState} from 'react';
 import {api} from './api.js';
+import {PageHeader, Field, Notice, Loading} from './ui.jsx';
 
 const today = new Date();
 const monthNames = Array.from({length: 12}, (_, index) =>
@@ -114,10 +115,12 @@ export default function AttendancePage({setNotice}) {
                 <div className="panel-heading"><div><p className="eyebrow">Daily records</p><h2>{selectedEmployee ? displayName(selectedEmployee) : 'Select an employee'}</h2></div></div>
                 {loading ? <Loading compact/> : employees.length === 0 ? <p className="muted">No employee accounts found. Add employees in the directory first.</p> : <>
                     <form className="attendance-mark-form" onSubmit={markAttendance}>
-                        <Field label="Date"><input type="date" value={date} onChange={event => setDate(event.target.value)} required/></Field>
-                        <Field label="Status"><select value={status} onChange={event => setStatus(event.target.value)}><option value="PRESENT">Present</option><option value="ABSENT">Absent</option><option value="HALF_DAY">Half day</option></select></Field>
-                        <Field label="Remarks"><input value={remarks} maxLength="500" onChange={event => setRemarks(event.target.value)} placeholder="Optional note"/></Field>
-                        <button className="button" disabled={busy || !selectedCalendarDay?.workingDay}>{busy ? 'Saving…' : 'Save attendance'}</button>
+                        <div className="attendance-mark-fields">
+                            <Field label="Date"><input type="date" value={date} onChange={event => setDate(event.target.value)} required/></Field>
+                            <Field label="Status"><select value={status} onChange={event => setStatus(event.target.value)}><option value="PRESENT">Present</option><option value="ABSENT">Absent</option><option value="HALF_DAY">Half day</option></select></Field>
+                            <Field label="Remarks"><input value={remarks} maxLength="500" onChange={event => setRemarks(event.target.value)} placeholder="Optional note"/></Field>
+                        </div>
+                        <button className="button attendance-save" disabled={busy || !selectedCalendarDay?.workingDay}>{busy ? 'Saving…' : 'Save attendance'}</button>
                     </form>
                     {selectedCalendarDay && !selectedCalendarDay.workingDay && <p className="muted small-text">This date is configured as a non-working day. Update the company calendar to mark attendance.</p>}
                     <div className="table-scroll"><table><thead><tr><th>Date</th><th>Day</th><th>Status</th><th>Remarks</th><th>Marked by</th></tr></thead><tbody>
@@ -133,8 +136,3 @@ export default function AttendancePage({setNotice}) {
         </div>
     </>;
 }
-
-function Field({label, children}) { return <label className="field">{label}{children}</label>; }
-function PageHeader({eyebrow, title, subtitle}) { return <header className="page-header"><div><p className="eyebrow">{eyebrow}</p><h1>{title}</h1><p className="page-subtitle">{subtitle}</p></div></header>; }
-function Notice({notice}) { return <div className={`notice ${notice.type === 'error' ? 'error' : ''}`} role="status">{notice.text}</div>; }
-function Loading({compact = false}) { return <div className={`loading ${compact ? 'compact-loading' : ''}`}><span className="spinner"/>Loading…</div>; }

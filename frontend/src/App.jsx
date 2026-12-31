@@ -1,5 +1,5 @@
 import {useEffect, useState} from 'react';
-import {PageHeader, Field, Notice} from './ui.jsx';
+import {PageHeader, Field, Notice, Loading} from './ui.jsx';
 import {SalarySlipsPage, PayrollPage, PayrollReadPage, PayrollPolicyPage} from './AdminPayrollPages.jsx';
 import {api, clearToken, getToken, saveToken} from './api.js';
 import AttendancePage from './AttendancePage.jsx';
@@ -29,7 +29,10 @@ function App() {
                 const token = getToken();
                 if (token) {
                     const current = await api('/api/auth/me', {token});
-                    if (active) setUser(current);
+                    if (active) {
+                        setUser(current);
+                        setSetupComplete(true);
+                    }
                 } else {
                     const status = await api('/api/setup/status', {token: null});
                     if (active) setSetupComplete(status.setupCompleted);
@@ -60,8 +63,12 @@ function App() {
 
     useEffect(() => {
         const onUnauthorized = () => {
+            // Intentional sign-out clears the token first; ignore late 401s from that request.
+            if (!getToken()) return;
             clearToken();
             setUser(null);
+            setSetupComplete(true);
+            setPayrollReadEnabled(false);
             setPage('home');
             setNotice({type: 'error', text: 'Your session expired. Please sign in again.'});
         };
@@ -76,21 +83,24 @@ function App() {
         });
         saveToken(result.token);
         setUser({username: result.username, roles: result.roles});
+        setSetupComplete(true);
         setPayrollReadEnabled(false);
         setNotice({type: 'success', text: `Signed in as ${ROLE_LABELS[result.roles[0]] || 'user'}.`});
         setPage('home');
     };
 
-    const signOut = async () => {
-        try {
-            await api('/api/auth/logout', {method: 'POST'});
-        } catch { /* local sign-out still works */
-        }
+    const signOut = () => {
+        const token = getToken();
+        // Clear local session immediately so the login form always appears.
         clearToken();
         setUser(null);
+        setSetupComplete(true);
         setPayrollReadEnabled(false);
         setNotice({type: 'success', text: 'You have signed out.'});
         setPage('home');
+        if (token) {
+            api('/api/auth/logout', {token, method: 'POST'}).catch(() => {});
+        }
     };
 
     if (loading) return <Loading/>;
@@ -131,10 +141,18 @@ function App() {
 function AuthScreen({setupComplete, setSetupComplete, onLogin, notice, setNotice}) {
     const [mode, setMode] = useState(setupComplete === false ? 'setup' : 'login');
     useEffect(() => setMode(setupComplete === false ? 'setup' : 'login'), [setupComplete]);
-    if (setupComplete === null) return <main className="auth-wrap">
-        <div className="auth-card"><Notice
-            notice={notice || {type: 'error', text: 'EMS could not connect to the server.'}}/></div>
-    </main>;
+
+    // setupComplete null = still checking; keep the login shell visible so sign-out never lands on a blank card.
+    if (setupComplete === null) {
+        return <main className="auth-wrap">
+            <section className="auth-card">
+                <div className="brand"><span className="brand-mark">E</span><span>Employee Management</span></div>
+                {notice && <Notice notice={notice} onClose={() => setNotice(null)}/>}
+                <Loading compact/>
+            </section>
+        </main>;
+    }
+
     return <main className="auth-wrap">
         <section className="auth-card">
             <div className="brand"><span className="brand-mark">E</span><span>Employee Management</span></div>
@@ -229,11 +247,14 @@ function Shell({user, role, page, onNavigate, onSignOut, payrollReadEnabled, chi
                 </button>)}
             </nav>
             <div className="side-bottom">
-                <div className="user-mini"><span
-                    className="avatar">{user.username?.slice(0, 1).toUpperCase()}</span><span
-                    className="user-mini-text"><strong>{user.username}</strong><small>{ROLE_LABELS[role]}</small></span>
+                <div className="user-mini">
+                    <span className="avatar" aria-hidden="true">{user.username?.slice(0, 1).toUpperCase()}</span>
+                    <span className="user-mini-text">
+                        <strong title={user.username}>{user.username}</strong>
+                        <small className="user-role-line">Signed in as {ROLE_LABELS[role]}</small>
+                    </span>
                 </div>
-                <button className="signout" onClick={onSignOut}>Sign out <span>↗</span></button>
+                <button type="button" className="signout" onClick={onSignOut}>Sign out <span aria-hidden="true">↗</span></button>
             </div>
         </aside>
         <main className="main-area">
@@ -246,7 +267,7 @@ function Shell({user, role, page, onNavigate, onSignOut, payrollReadEnabled, chi
 }
 
 function NavIcon({name}) {
-    const icons = {home: '⌂', employees: '◫', audit: '◷', profile: '◎', salary: '₹', salarySetup: '◈', attendance: '▦', payroll: '▤'};
+    const icons = {home: '⌂', employees: '◫', audit: '◷', profile: '◎', salary: '₹', salarySetup: '◈', attendance: '▦', payroll: '▤', policies: '☰'};
     return <span className="nav-icon" aria-hidden="true">{icons[name]}</span>;
 }
 
@@ -672,10 +693,5 @@ function Metric({label, value, icon, compact = false, onClick}) {
 }
 
 
-
-function Loading({compact = false}) {
-    return <div className={compact ? 'loading compact-loading' : 'loading'}><span
-        className="spinner"></span><span>{compact ? 'Loading…' : 'Loading your workspace…'}</span></div>;
-}
 
 export default App;
