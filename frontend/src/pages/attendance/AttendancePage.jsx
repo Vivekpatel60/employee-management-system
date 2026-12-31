@@ -1,6 +1,6 @@
 import {useEffect, useMemo, useState} from 'react';
-import {api} from './api.js';
-import {PageHeader, Field, Notice, Loading} from './ui.jsx';
+import {api} from '../../services/api.js';
+import {PageHeader, Field, Notice, Loading} from '../../components/common/index.js';
 
 const today = new Date();
 const monthNames = Array.from({length: 12}, (_, index) =>

@@ -43,8 +43,13 @@ This project aims to simplify employee management through secure authentication,
 ```text
 employee-management-system/
 ├── frontend/                    React + Vite application
-│   ├── src/App.jsx              Role dashboards and employee workflows
-│   ├── src/api.js               JWT API client
+│   ├── src/components/          Shared UI and layout components
+│   ├── src/pages/               Auth, dashboards, directory, attendance, and payroll pages
+│   ├── src/services/api.js      JWT API client
+│   ├── src/styles/styles.css    Global stylesheet
+│   ├── src/utils/roles.js       Role label and helper utilities
+│   ├── src/App.jsx              App bootstrap, session state, and page routing
+│   ├── src/main.jsx             React root entry point
 │   └── vite.config.js           Dev proxy and Spring static build target
 ├── src/main/java/com/EMS/ems/   Spring Boot API and services
 ├── src/main/resources/          Application config and generated React bundle

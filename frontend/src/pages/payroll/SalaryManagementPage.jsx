@@ -1,6 +1,6 @@
 import {useEffect, useState} from 'react';
-import {api} from './api.js';
-import {PageHeader, Field, Notice} from './ui.jsx';
+import {api} from '../../services/api.js';
+import {PageHeader, Field, Notice} from '../../components/common/index.js';
 
 const today = new Date().toISOString().slice(0, 10);
 const money = value => `₹${Number(value || 0).toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
